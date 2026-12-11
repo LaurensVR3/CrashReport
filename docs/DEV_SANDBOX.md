@@ -11,7 +11,7 @@ State when this was written: Assetto Corsa is installed on the dev PC but has ne
 7. Install OBS Studio (28 or newer). In OBS: Tools > WebSocket Server Settings: enable it, note the port (4455 by default) and set a password.
 8. Make the repo's `app/CrashReport` visible to AC as `assettocorsa/apps/lua/CrashReport`. The dev repo is on a network share (Z:), so a directory junction will not work; copy it after each change with the `robocopy` command in `docs/MANUAL_TESTS.md` MT0. Whether CSP reloads a Lua app when its files change is unverified.
 9. Copy the CSP Lua API definitions from `assettocorsa/extension/internal/lua-sdk` into `docs/ref/lua-sdk/` (git-ignored). Claude Code must read these before using any API call.
-10. Put recordings (race logs and replays) in a local folder outside the repo, or in a git-ignored folder. They contain other drivers' names and are never committed.
+10. Put recordings (race logs and replays) in a local folder outside the repo. On the dev PC this is `C:\Development\CrashReport`: the git-ignored `app/CrashReport/settings.ini` sets `output_dir` to it, so race logs land in `C:\Development\CrashReport\logs`. Recordings contain other drivers' names and are never committed.
 
 ## Check list
 - [x] AC has run once

@@ -9,12 +9,10 @@ Claude Code cannot run AC. When a task needs one of these, ask the maintainer to
 **Paste back:** screenshot of the preflight result.
 
 ## MT0: Recorder writes a log (spike S5)
-1. Copy the app into AC (Z: is a network share, so no link; repeat after every change):
-   `robocopy Z:\CrashReport\app\CrashReport "C:\Program Files (x86)\Steam\steamapps\common\assettocorsa\apps\lua\CrashReport" /E`
-   The copy includes `settings.ini`, which sets `output_dir`. On the dev PC logs go to `C:\Development\CrashReport\logs`. Without `settings.ini` they go to `Documents\CrashReport\logs`.
+1. Nothing to install: AC loads the app from `C:\Development\CrashReport` through a junction (see `docs/DEV_SANDBOX.md` step 8). No `settings.ini` change is needed: logs go to `Documents\CrashReport\logs`.
 2. In CM, start an offline Practice session, any car and track. Do not open the CrashReport window. Drive about one minute, then quit to CM.
 3. Start a second offline Practice session. Open the CrashReport window (app bar on the right side of the screen). Note the status line. Drive about one minute, then quit.
-4. Look in `<output_dir>\logs` (dev PC: `C:\Development\CrashReport\logs`). There should be two `.jsonl` files. If they are in `Documents\CrashReport\logs` instead, `settings.ini` was not read: say so.
+4. Look in `Documents\CrashReport\logs`. There should be two `.jsonl` files.
 5. Run `python tools/log_summary.py <file>` on each.
 **Paste back:** the folder listing with file sizes, the status line text from step 3 (or a screenshot), and both summaries. If there is no file, paste the status line and `Documents\Assetto Corsa\logs\custom_shaders_patch.log` lines that mention CrashReport.
 

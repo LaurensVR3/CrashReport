@@ -33,6 +33,7 @@ Build the smallest thing that works. No GUI, no installer, no settings screen, n
 - Validate a package: `python3 tools/validate_package.py <package_dir> [--blue-flag]`
 - Run tests: `python3 -m unittest discover -s tests`
 - Summarise a race log: `python3 tools/log_summary.py <log.jsonl>`
+- After changing anything in `app/CrashReport/`, copy it to the dev PC's local app folder (AC loads it from there through a junction; see `docs/DEV_SANDBOX.md` step 8): `robocopy Z:\CrashReport\app\CrashReport C:\Development\CrashReport /E`
 
 ## Definition of done for a feature
 - Matches the relevant `LFM_RULES.md` ids and a validator check exists for it.

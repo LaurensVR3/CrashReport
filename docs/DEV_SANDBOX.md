@@ -9,9 +9,9 @@ State when this was written: Assetto Corsa is installed on the dev PC but has ne
 5. In CM: Settings > Assetto Corsa > System: tick "Allow free camera" (needed for the optional F7 view).
 6. Install the HUD apps LFM asks for: Traces (pedal inputs) and SubStanding Extended (Realtime app). Enable them in AC's UI modules.
 7. Install OBS Studio (28 or newer). In OBS: Tools > WebSocket Server Settings: enable it, note the port (4455 by default) and set a password.
-8. Make the repo's `app/CrashReport` visible to AC as `assettocorsa/apps/lua/CrashReport`. The dev repo is on a network share (Z:), so a directory junction will not work; copy it after each change with the `robocopy` command in `docs/MANUAL_TESTS.md` MT0. Whether CSP reloads a Lua app when its files change is unverified.
+8. Make the app visible to AC. The repo is on a network share (Z:), which a directory junction cannot point to, so the app runs from a local copy: `C:\Development\CrashReport` holds the files of `app/CrashReport`, and `assettocorsa\apps\lua\CrashReport` is a junction to it (created 2026-12-11). Claude Code copies `app/CrashReport` there after every change (see `CLAUDE.md`). Whether CSP reloads a Lua app when its files change is unverified.
 9. Copy the CSP Lua API definitions from `assettocorsa/extension/internal/lua-sdk` into `docs/ref/lua-sdk/` (git-ignored). Claude Code must read these before using any API call.
-10. Put recordings (race logs and replays) in a local folder outside the repo. On the dev PC this is `C:\Development\CrashReport`: the git-ignored `app/CrashReport/settings.ini` sets `output_dir` to it, so race logs land in `C:\Development\CrashReport\logs`. Recordings contain other drivers' names and are never committed.
+10. Put recordings (race logs and replays) in a local folder outside the repo. Race logs go to `Documents\CrashReport\logs` unless `settings.ini` sets `output_dir`. Recordings contain other drivers' names and are never committed.
 
 ## Check list
 - [x] AC has run once
@@ -19,5 +19,5 @@ State when this was written: Assetto Corsa is installed on the dev PC but has ne
 - [ ] Replay autosave on, size set
 - [ ] Traces and SubStanding Extended enabled
 - [ ] OBS WebSocket enabled
-- [ ] App copied into `apps/lua`
+- [x] App linked into `apps/lua` (junction to `C:\Development\CrashReport`)
 - [x] Lua definitions copied to `docs/ref/lua-sdk/`

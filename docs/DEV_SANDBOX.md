@@ -9,9 +9,11 @@ State when this was written: Assetto Corsa is installed on the dev PC but has ne
 5. In CM: Settings > Assetto Corsa > System: tick "Allow free camera" (needed for the optional F7 view).
 6. Install the HUD apps LFM asks for: Traces (pedal inputs) and SubStanding Extended (Realtime app). Enable them in AC's UI modules.
 7. Install OBS Studio (28 or newer). In OBS: Tools > WebSocket Server Settings: enable it, note the port (4455 by default) and set a password.
-8. Make the app visible to AC. The repo is on a network share (Z:), which a directory junction cannot point to, so the app runs from a local copy: `C:\Development\CrashReport` holds the files of `app/CrashReport`, and `assettocorsa\apps\lua\CrashReport` is a junction to it (created 2026-12-11). Claude Code copies `app/CrashReport` there after every change (see `CLAUDE.md`). Whether CSP reloads a Lua app when its files change is unverified.
+8. Make the app visible to AC, on every PC that runs AC (dev PC and sim rig). AC loads the app straight from the share through a directory symlink, so there is nothing to copy. In a Command Prompt run as administrator (symlinks need admin rights unless Developer Mode is on):
+   `mklink /D "C:\Program Files (x86)\Steam\steamapps\common\assettocorsa\apps\lua\CrashReport" "\\Synology\home\Laurens\Development\CrashReport\app\CrashReport"`
+   Adjust the first path if AC is installed elsewhere on that PC. The target is the UNC path, not `Z:`, because mapped drive letters belong to one user session. This needs local-to-remote symlink evaluation, which is on by default (`fsutil behavior query SymlinkEvaluation`; it was on for the dev PC). A junction does not work: junctions cannot point to a network share. Whether CSP follows the symlink is checked by MT0. Whether CSP reloads a Lua app when its files change is unverified.
 9. Copy the CSP Lua API definitions from `assettocorsa/extension/internal/lua-sdk` into `docs/ref/lua-sdk/` (git-ignored). Claude Code must read these before using any API call.
-10. Put recordings (race logs and replays) in a local folder outside the repo. Race logs go to `Documents\CrashReport\logs` unless `settings.ini` sets `output_dir`. Recordings contain other drivers' names and are never committed.
+10. Race logs are written to local disk on the PC that runs AC: `settings.ini` (shared through the symlink) sets `output_dir = C:\Development\CrashReport`, so logs land in `C:\Development\CrashReport\logs` on that PC. They are written locally, not to the share, so a slow network cannot stall the game mid-race. After racing on the sim rig, copy the logs (and later the replays) to `Z:\CrashReport-recordings\`, outside the repo, so Claude Code on the dev PC can read them. Recordings contain other drivers' names and are never committed.
 
 ## Check list
 - [x] AC has run once
@@ -19,5 +21,6 @@ State when this was written: Assetto Corsa is installed on the dev PC but has ne
 - [ ] Replay autosave on, size set
 - [ ] Traces and SubStanding Extended enabled
 - [ ] OBS WebSocket enabled
-- [x] App linked into `apps/lua` (junction to `C:\Development\CrashReport`)
+- [ ] App symlinked into `apps/lua` on the dev PC
+- [ ] App symlinked into `apps/lua` on the sim rig
 - [x] Lua definitions copied to `docs/ref/lua-sdk/`

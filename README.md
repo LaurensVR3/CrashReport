@@ -2,7 +2,7 @@
 
 An Assetto Corsa 1 app (Custom Shaders Patch, Lua) that turns a finished Low Fuel Motorsport (LFM) race into ready-to-file incident report packages, automatically.
 
-**Status: pre-alpha.** Nothing is built yet. The first milestone is the spikes in `docs/SPIKES.md`.
+**Status: pre-alpha.** Milestone M0 (a recorder that writes a raw race log) is written and waiting for its first in-game test.
 
 ## What it will do
 

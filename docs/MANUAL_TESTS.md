@@ -8,10 +8,22 @@ Claude Code cannot run AC. When a task needs one of these, ask the maintainer to
 3. Enable it, turn off Names over cars, repeat. Expect: that is listed.
 **Paste back:** screenshot of the preflight result.
 
+## MT0: Recorder writes a log (spike S5)
+1. Copy the app into AC (Z: is a network share, so no link; repeat after every change):
+   `robocopy Z:\CrashReport\app\CrashReport "C:\Program Files (x86)\Steam\steamapps\common\assettocorsa\apps\lua\CrashReport" /E`
+   No `settings.ini` is needed: logs then go to `Documents\CrashReport\logs`.
+2. In CM, start an offline Practice session, any car and track. Do not open the CrashReport window. Drive about one minute, then quit to CM.
+3. Start a second offline Practice session. Open the CrashReport window (app bar on the right side of the screen). Note the status line. Drive about one minute, then quit.
+4. Look in `Documents\CrashReport\logs`. There should be two `.jsonl` files.
+5. Run `python tools/log_summary.py <file>` on each.
+**Paste back:** the folder listing with file sizes, the status line text from step 3 (or a screenshot), and both summaries. If there is no file, paste the status line and `Documents\Assetto Corsa\logs\custom_shaders_patch.log` lines that mention CrashReport.
+
 ## MT2: Contact logging (spike S2)
-1. Offline session with AI cars. Cause three contacts: car-to-car, wall, and a light tap.
-2. Open the contact log file.
-**Paste back:** the log file and which contacts you saw. Do they match?
+1. Offline Race with at least 3 AI cars. During the race cause, and note the lap and rough time of: one car-to-car contact, one wall contact, one light tap. Finish or quit.
+2. Run `python tools/log_summary.py <file>` on the newest log.
+3. Then one real LFM race (or practice) with other drivers. Note any contacts you have or see, with lap and rough time.
+4. Run the summary on that log too.
+**Paste back:** both summaries and your list of contacts. Do the logged contacts match what you saw? Are other drivers' contacts in the online log (`remote True`)?
 
 ## MT3: Replay control (spike S1)
 1. Load a saved replay with at least two cars.

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CrashReport M0 race log line",
+  "description": "One JSON object per line (JSON Lines), one file per session. Written by app/CrashReport/CrashReport.lua. Values are raw; nothing is scored or filtered in the app.",
+  "type": "object",
+  "required": ["type", "session_time_s", "sim_time_s", "replay_frame", "replay_time_s"],
+  "properties": {
+    "type": { "enum": ["session", "sample", "contact", "event", "error"] },
+    "session_time_s": { "type": "number", "description": "ac.getSim().currentSessionTime / 1000. Can be negative before the start" },
+    "sim_time_s": { "type": "number", "description": "ac.getSim().time / 1000: seconds since AC started, never resets" },
+    "replay_frame": { "type": "integer", "description": "ac.getSim().replayFrames at the time of writing (A12: unverified whether it counts up live)" },
+    "replay_time_s": { "type": "number", "description": "replay_frame * replay_frame_ms / 1000" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "session" } } },
+      "then": {
+        "required": ["app_version", "started_iso", "track_id", "session_index", "session_type", "player_car_index", "replay_frame_ms", "sample_hz", "sample_fields", "cars"],
+        "properties": {
+          "started_iso": { "type": "string" },
+          "track_id": { "type": "string" },
+          "track_layout": { "type": "string" },
+          "track_name": { "type": "string" },
+          "server_name": { "type": "string" },
+          "is_online": { "type": "boolean" },
+          "session_index": { "type": "integer" },
+          "session_name": { "type": "string" },
+          "session_type": { "type": "integer", "description": "ac.SessionType: 1 practice, 2 qualify, 3 race" },
+          "player_car_index": { "type": "integer" },
+          "replay_frame_ms": { "type": "number" },
+          "sample_hz": { "type": "number" },
+          "sample_fields": { "type": "array", "items": { "type": "string" } },
+          "cars": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["car_index", "driver"],
+              "properties": {
+                "car_index": { "type": "integer" },
+                "driver": { "type": "string" },
+                "car_id": { "type": "string" },
+                "connected": { "type": "boolean" },
+                "is_remote": { "type": "boolean" },
+                "is_ai": { "type": "boolean" },
+                "is_user_controlled": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "sample" } } },
+      "then": {
+        "required": ["cars"],
+        "properties": {
+          "cars": {
+            "type": "array",
+            "description": "One row per connected car; values in the order of the session line's sample_fields",
+            "items": { "type": "array", "items": { "type": ["number", "null"] } }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "contact" } } },
+      "then": {
+        "required": ["car_index", "collided_with"],
+        "description": "From ac.onCarCollision: fires once when a collision starts. collided_with is raw (0 = track, other values = a car, mapping unverified)"
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "event" } } },
+      "then": {
+        "required": ["event"],
+        "properties": {
+          "event": { "enum": ["flag", "lap", "pit_entry", "pit_exit", "connected", "disconnected", "driver_changed", "finished", "session_over", "session_not_over", "replay_on", "replay_off"] }
+        }
+      }
+    }
+  ]
+}

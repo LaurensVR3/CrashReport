@@ -24,13 +24,15 @@ Build the smallest thing that works. No GUI, no installer, no settings screen, n
 ## Layout
 - `app/CrashReport/`: the CSP Lua app (manifest.ini, CrashReport.lua, settings.example.ini)
 - `docs/`: spec, rules, spikes, decisions, tests
-- `schemas/`: JSON schemas for the contact log and the report
+- `schemas/`: JSON schemas for the M0 race log, the contact log and the report
 - `tools/validate_package.py`: checks a finished incident package against the LFM rules (dev tool)
+- `tools/log_summary.py`: summarises an M0 race log (dev tool)
 - `tests/`: fixtures and tests for the validator and any pure Lua logic
 
 ## Commands
 - Validate a package: `python3 tools/validate_package.py <package_dir> [--blue-flag]`
 - Run tests: `python3 -m unittest discover -s tests`
+- Summarise a race log: `python3 tools/log_summary.py <log.jsonl>`
 
 ## Definition of done for a feature
 - Matches the relevant `LFM_RULES.md` ids and a validator check exists for it.

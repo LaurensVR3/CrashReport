@@ -23,7 +23,7 @@ JSON Lines, one file per session, written to a configured folder, flushed regula
 - `sample`: all cars, about 5 to 10 times a second: position (world and spline), speed, damage values if readable, lap, race position. This is the safety net: contacts, including ones between two other cars, can be reconstructed offline even if the collision callback misses them.
 - `contact`: from the collision callback, whatever it passes (may only fire for the player's car).
 - `event`: flags, pit entry/exit, session end.
-Log raw values. Do not score or filter in the app; that happens in M1.
+Log raw values. Do not score or filter in the app; that happens in M1. Format: `schemas/race-log.schema.json`. Check a log with `python3 tools/log_summary.py <log.jsonl>`.
 
 ## Architecture
 One CSP Lua app, installed like any AC app. Content Manager is not required at runtime. A helper process is added only if spike S3 or S5 shows Lua cannot reach OBS or write files.
@@ -71,7 +71,7 @@ Score = damage taken + speed difference at contact + positions lost in the next 
 `report.json` follows `schemas/report.schema.json`. `report.md` lists the fields of the LFM form in the form's order (see `docs/LFM_REPORT_FORM.md`): Lap, Turn (an integer, or "unknown, fill in"), Report Opponent (exact name), Category, Reason, the video file, and the Message (a factual comment from the reporter's point of view). It also shows session time, replay timestamps and the report deadline.
 
 ## Config keys (`settings.ini`)
-`output_dir`, `max_reports` (2 or 3), `lfm_plus` (bool), `lead_in_s`, `tail_s`, `include_free_cam`, `obs_host`, `obs_port`, `obs_password`.
+`output_dir` (empty: Documents\CrashReport; logs go to `<output_dir>\logs`), `sample_hz` (M0, default 5), `max_reports` (2 or 3), `lfm_plus` (bool), `lead_in_s`, `tail_s`, `include_free_cam`, `obs_host`, `obs_port`, `obs_password`.
 
 ## Failure behaviour
 - Preflight fails: show what is missing, do not record.

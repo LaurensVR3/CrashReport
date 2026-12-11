@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CrashReport report.json",
+  "type": "object",
+  "required": ["schema_version", "race", "report_deadline_iso", "incident", "video", "comment_draft"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "race": {
+      "type": "object",
+      "required": ["track", "session_start_iso"],
+      "properties": {
+        "track": { "type": "string" },
+        "session_type": { "type": "string" },
+        "session_start_iso": { "type": "string" }
+      }
+    },
+    "report_deadline_iso": { "type": "string" },
+    "lfm_plus": { "type": "boolean" },
+    "incident": {
+      "type": "object",
+      "required": ["id", "lap", "drivers"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "lap": { "type": "integer", "minimum": 0 },
+        "turn": { "type": ["integer", "null"], "minimum": 0, "description": "LFM turn number; null until the per-track mapping exists (docs/ASSUMPTIONS.md A2)" },
+        "category": { "type": ["string", "null"], "description": "LFM Reporting Category, once the options are known (A9)" },
+        "reason": { "type": ["string", "null"], "description": "LFM Reporting Reason, once the options are known (A9)" },
+        "session_time_s": { "type": "number" },
+        "replay_time_s": { "type": "number" },
+        "drivers": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["name", "car_index", "role"],
+            "properties": {
+              "name": { "type": "string" },
+              "car_index": { "type": "integer" },
+              "role": { "enum": ["reporter", "reported", "involved"] }
+            }
+          }
+        }
+      }
+    },
+    "video": {
+      "type": "object",
+      "required": ["file", "perspectives"],
+      "properties": {
+        "file": { "type": "string" },
+        "duration_s": { "type": "number" },
+        "perspectives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type", "start_s", "end_s"],
+            "properties": {
+              "type": { "enum": ["standings", "chase_far", "cockpit", "free_cam"] },
+              "car_index": { "type": "integer" },
+              "start_s": { "type": "number" },
+              "end_s": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "comment_draft": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,0 +1,21 @@
+# Local config (may hold the OBS password)
+settings.ini
+app/CrashReport/settings.ini
+*.local.ini
+
+# Generated output
+/output/
+*.mp4
+*.mkv
+*.mov
+
+# Reference material you drop in locally (large or licensed)
+docs/ref/lua-sdk/
+docs/ref/*.pdf
+
+# Python / editor
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/

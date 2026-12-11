@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CrashReport contact log line",
+  "description": "One JSON object per line in the contact log (JSON Lines).",
+  "type": "object",
+  "required": ["session_time_s", "replay_time_s", "lap", "cars"],
+  "properties": {
+    "session_time_s": { "type": "number" },
+    "replay_time_s": { "type": "number" },
+    "lap": { "type": "integer", "minimum": 0 },
+    "track_position": { "type": "number", "minimum": 0, "maximum": 1, "description": "Spline position 0..1" },
+    "cars": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["car_index", "driver"],
+        "properties": {
+          "car_index": { "type": "integer", "minimum": 0 },
+          "driver": { "type": "string" },
+          "is_player": { "type": "boolean" }
+        }
+      }
+    },
+    "speed_difference_kmh": { "type": "number" },
+    "player_damage_taken": { "type": "number", "minimum": 0 },
+    "positions_lost_20s": { "type": "integer" }
+  }
+}

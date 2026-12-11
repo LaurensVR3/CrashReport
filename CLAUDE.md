@@ -1,0 +1,38 @@
+# CrashReport: instructions for Claude Code
+
+## What this is
+An Assetto Corsa 1 app (Custom Shaders Patch, Lua) that builds LFM incident report packages automatically after a race. Read `docs/SPEC.md` first, then `docs/LFM_RULES.md`.
+
+## Hard rules
+- Never submit the LFM report form. Never decide fault; report text stays factual.
+- The in-game logger is read-only: no inputs, no game memory access. The only network use allowed is obs-websocket on localhost, and only if spike S3 shows it is possible.
+- The project is MIT. Before adding any dependency, check its license and record it in `docs/DEPENDENCIES.md`. Do not copy or link GPL code. Do not copy code from LFM Auto Report or Virtual Steward (licenses unknown); use them only as behavioural reference.
+- Never invent CSP Lua API calls. Check every call against `docs/ref/lua-sdk/` (the definitions shipped with CSP). Anything unverified gets a `TODO(verify)` comment.
+- You cannot run Assetto Corsa. Never claim in-game behaviour works. Give the maintainer a check from `docs/MANUAL_TESTS.md` and wait for the pasted result.
+
+## YAGNI
+Build the smallest thing that works. No GUI, no installer, no settings screen, no upload, no blue-flag mode, no abstractions for later. Configuration is `settings.ini`; status is one `ui.text` line. Add something only when a milestone in `docs/SPEC.md` needs it.
+
+## Workflow
+1. Plan mode first.
+2. Milestone M0 is the recorder (see `docs/SPEC.md`): a minimal in-game logger that writes raw race data to disk. Build it first and stop. The maintainer will record real races and put the logs and replays in a dev sandbox.
+3. Later milestones work offline on those recordings. Do the spikes in `docs/SPIKES.md` as each milestone needs them; record each result in the spike's Result block.
+4. Build per `docs/SPEC.md`, in small commits.
+4. Record unresolved questions and assumptions in `docs/ASSUMPTIONS.md` instead of asking, unless you are blocked.
+5. Use the `license-check` and `spike-report` skills in `.claude/skills/`.
+
+## Layout
+- `app/CrashReport/`: the CSP Lua app (manifest.ini, CrashReport.lua, settings.example.ini)
+- `docs/`: spec, rules, spikes, decisions, tests
+- `schemas/`: JSON schemas for the contact log and the report
+- `tools/validate_package.py`: checks a finished incident package against the LFM rules (dev tool)
+- `tests/`: fixtures and tests for the validator and any pure Lua logic
+
+## Commands
+- Validate a package: `python3 tools/validate_package.py <package_dir> [--blue-flag]`
+- Run tests: `python3 -m unittest discover -s tests`
+
+## Definition of done for a feature
+- Matches the relevant `LFM_RULES.md` ids and a validator check exists for it.
+- Has a manual test in `docs/MANUAL_TESTS.md` if it touches the game.
+- Dependencies recorded; decisions recorded in `docs/DECISIONS.md`.

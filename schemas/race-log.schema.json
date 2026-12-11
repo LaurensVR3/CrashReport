@@ -6,7 +6,7 @@
   "required": ["type", "session_time_s", "sim_time_s", "replay_frame", "replay_time_s"],
   "properties": {
     "type": { "enum": ["session", "sample", "contact", "event", "error"] },
-    "session_time_s": { "type": "number", "description": "ac.getSim().currentSessionTime / 1000. Can be negative before the start" },
+    "session_time_s": { "type": "number", "description": "ac.getSim().currentSessionTime / 1000. Can be negative before the start; about -1.8e305 before the session starts (seen 2026-12-11)" },
     "sim_time_s": { "type": "number", "description": "ac.getSim().time / 1000: seconds since AC started, never resets" },
     "replay_frame": { "type": "integer", "description": "ac.getSim().replayFrames at the time of writing (A12: unverified whether it counts up live)" },
     "replay_time_s": { "type": "number", "description": "replay_frame * replay_frame_ms / 1000" }
@@ -29,6 +29,7 @@
           "player_car_index": { "type": "integer" },
           "replay_frame_ms": { "type": "number" },
           "sample_hz": { "type": "number" },
+          "config": { "type": "object", "description": "settings.ini as the app saw it: path, found, output_dir actually used" },
           "sample_fields": { "type": "array", "items": { "type": "string" } },
           "cars": {
             "type": "array",
@@ -66,7 +67,7 @@
       "if": { "properties": { "type": { "const": "contact" } } },
       "then": {
         "required": ["car_index", "collided_with"],
-        "description": "From ac.onCarCollision: fires once when a collision starts. collided_with is raw (0 = track, other values = a car, mapping unverified)"
+        "description": "From ac.onCarCollision: fires once when a collision starts. collided_with is raw: 0 = track, otherwise the other car index + 1 (seen in one offline contact, 2026-12-11)"
       }
     },
     {

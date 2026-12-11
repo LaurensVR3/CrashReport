@@ -25,10 +25,12 @@ local lastFlag, lastFlagCause, lastReplay, lastSessionOver = nil, nil, nil, nil
 -- Config ---------------------------------------------------------------------
 
 local function loadConfig()
-  local cfg = { output_dir = '', sample_hz = 5 }
   local path = ac.dirname() .. '\\settings.ini'
-  if io.fileExists(path) then
-    local ini = ac.INIConfig.load(path)
+  local cfg = { output_dir = '', sample_hz = 5, path = path, found = io.fileExists(path) }
+  if cfg.found then
+    -- Extended (CSP) format: trims spaces around '=' and strips '; comments'. The Default (AC)
+    -- format kept 'output_dir ' with its trailing space as the key, so lookups returned the default.
+    local ini = ac.INIConfig.load(path, ac.INIFormat.Extended)
     cfg.output_dir = ini:get('OUTPUT', 'output_dir', '')
     cfg.sample_hz = ini:get('RECORDER', 'sample_hz', 5)
   end
@@ -124,6 +126,7 @@ local function sessionLine(sim)
     player_car_index = 0, -- TODO(verify): AC gives the player car index 0; also see is_user_controlled per car
     replay_frame_ms = sim.replayFrameMs,
     sample_hz = config.sample_hz,
+    config = { path = config.path, found = config.found, output_dir = config.output_dir },
     sample_fields = SAMPLE_FIELDS,
     cars = cars,
   }

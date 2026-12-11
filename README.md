@@ -31,6 +31,7 @@ Copy `app/CrashReport` into `assettocorsa/apps/lua/` or install it through Conte
 | `docs/DEPENDENCIES.md` | Dependencies and licenses |
 | `docs/MANUAL_TESTS.md` | In-game checks a human runs |
 | `docs/CLAUDE_CODE_PROMPT.md` | Paste-ready starting prompt |
+| `docs/HANDOFF.md` | Current state and next steps, shared between PCs |
 | `docs/DEV_SANDBOX.md` | One-time dev PC setup (AC, CM, CSP, OBS, apps) |
 | `docs/ref/` | Reference material to drop in (see its README) |
 

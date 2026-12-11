@@ -1,5 +1,8 @@
 # CrashReport: instructions for Claude Code
 
+## Start and end of every session
+Work moves between two PCs (dev PC and sim rig) that share this repo on Z:. Claude Code memory is per PC, so `docs/HANDOFF.md` is the shared state: read it first, and before you stop, update its **Now** and **Next** sections (and **Machines** if a PC's setup changed). Commit it with the rest of the work.
+
 ## What this is
 An Assetto Corsa 1 app (Custom Shaders Patch, Lua) that builds LFM incident report packages automatically after a race. Read `docs/SPEC.md` first, then `docs/LFM_RULES.md`.
 

@@ -15,6 +15,16 @@ from pathlib import Path
 GAP_WARN_S = 1.0  # a sample gap longer than this is listed
 
 
+def st(v) -> str:
+    """Session time as text. Before the session starts AC reports about -1.8e308 ms (seen 2026-12-11)."""
+    return "pre-start" if v < -1e9 else f"{v:.1f}s"
+
+
+def other_car(v):
+    """collided_with is 0 for the track, otherwise the other car's index + 1 (seen 2026-12-11, A6)."""
+    return "track" if not v else f"car {v - 1}"
+
+
 def read_lines(path: Path):
     """Yield (line_number, object or None). None marks a line that is not valid JSON."""
     with path.open(encoding="utf-8") as f:
@@ -82,7 +92,7 @@ def summarise(path: Path) -> tuple[list[str], list[str]]:
 
     out.append("lines: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items(), key=lambda kv: str(kv[0]))))
     if first is not None and last is not None:
-        out.append(f"session time: {first['session_time_s']:.1f}s to {last['session_time_s']:.1f}s  "
+        out.append(f"session time: {st(first['session_time_s'])} to {st(last['session_time_s'])}  "
                    f"(sim time span {last['sim_time_s'] - first['sim_time_s']:.1f}s)")
         moved = last["replay_frame"] != first["replay_frame"]
         out.append(f"replay frame: {first['replay_frame']} to {last['replay_frame']}  "
@@ -103,17 +113,17 @@ def summarise(path: Path) -> tuple[list[str], list[str]]:
     for e in notable:
         idx = e.get("car_index")
         who = f" car {idx} ({drivers.get(idx, '?')})" if idx is not None else ""
-        out.append(f"  {e['session_time_s']:9.1f}s {e['event']}{who}")
+        out.append(f"  {st(e['session_time_s']):>10} {e['event']}{who}")
 
     out.append(f"contacts: {len(contacts)}")
     for c in contacts:
         idx = c["car_index"]
-        out.append(f"  {c['session_time_s']:9.1f}s lap {c.get('lap_count')} car {idx} ({drivers.get(idx, '?')}) "
-                   f"collided_with {c['collided_with']} depth {c.get('collision_depth', 0):.3f} "
+        out.append(f"  {st(c['session_time_s']):>10} lap {c.get('lap_count')} car {idx} ({drivers.get(idx, '?')}) "
+                   f"hit {other_car(c['collided_with'])} depth {c.get('collision_depth', 0):.3f} "
                    f"speed {c.get('speed_kmh', 0):.0f} km/h remote {c.get('is_remote')}")
 
     for e in errors:
-        problems.append(f"error line at {e['session_time_s']:.1f}s for {e.get('of_type')}: {e.get('message')}")
+        problems.append(f"error line at {st(e['session_time_s'])} for {e.get('of_type')}: {e.get('message')}")
     return out, problems
 
 

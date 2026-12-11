@@ -29,7 +29,7 @@ class LogSummaryTest(unittest.TestCase):
         self.assertIn("gaps over 1s: 1", self.text)
 
     def test_contact_and_event_name_the_driver(self):
-        self.assertIn("car 0 (Example Driver A) collided_with 2", self.text)
+        self.assertIn("car 0 (Example Driver A) hit car 1", self.text)
         self.assertIn("disconnected car 1 (Example Driver B)", self.text)
 
     def test_truncated_last_line_and_error_line_are_problems(self):

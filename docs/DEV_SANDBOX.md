@@ -21,6 +21,6 @@ State when this was written: Assetto Corsa is installed on the dev PC but has ne
 - [ ] Replay autosave on, size set
 - [ ] Traces and SubStanding Extended enabled
 - [ ] OBS WebSocket enabled
-- [ ] App symlinked into `apps/lua` on the dev PC
+- [x] App symlinked into `apps/lua` on the dev PC
 - [ ] App symlinked into `apps/lua` on the sim rig
 - [x] Lua definitions copied to `docs/ref/lua-sdk/`

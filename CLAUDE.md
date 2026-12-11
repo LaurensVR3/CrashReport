@@ -11,7 +11,7 @@ An Assetto Corsa 1 app (Custom Shaders Patch, Lua) that builds LFM incident repo
 - The in-game logger is read-only: no inputs, no game memory access. The only network use allowed is obs-websocket on localhost, and only if spike S3 shows it is possible.
 - The project is MIT. Before adding any dependency, check its license and record it in `docs/DEPENDENCIES.md`. Do not copy or link GPL code. Do not copy code from LFM Auto Report or Virtual Steward (licenses unknown); use them only as behavioural reference.
 - Never invent CSP Lua API calls. Check every call against `docs/ref/lua-sdk/` (the definitions shipped with CSP). Anything unverified gets a `TODO(verify)` comment.
-- You cannot run Assetto Corsa. Never claim in-game behaviour works. Give the maintainer a check from `docs/MANUAL_TESTS.md` and wait for the pasted result.
+- You may run Assetto Corsa only offline, on the PC you run on, and only through `tools/ac_offline.ps1` (D15). Never join a server or start AC another way: the race.ini CM leaves behind can point at an LFM server. Claim only what the run's evidence shows (screenshots, CSP log, race logs). For online races, driving, and anything the maintainer must judge, give a check from `docs/MANUAL_TESTS.md` and wait for the pasted result. Screenshots and the drive click need the screen unlocked; if a shot shows the lock screen, say so.
 
 ## YAGNI
 Build the smallest thing that works. No GUI, no installer, no settings screen, no upload, no blue-flag mode, no abstractions for later. Configuration is `settings.ini`; status is one `ui.text` line. Add something only when a milestone in `docs/SPEC.md` needs it.
@@ -36,6 +36,7 @@ Build the smallest thing that works. No GUI, no installer, no settings screen, n
 - Validate a package: `python3 tools/validate_package.py <package_dir> [--blue-flag]`
 - Run tests: `python3 -m unittest discover -s tests`
 - Summarise a race log: `python3 tools/log_summary.py <log.jsonl>`
+- Run AC offline and collect evidence: `powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Session race -Ai 5 -Seconds 150 -DriveAt 50` (output in `C:\Development\CrashReport\runs\<timestamp>`)
 - AC on the dev PC and the sim rig loads `app/CrashReport` straight from the share through a symlink (`docs/DEV_SANDBOX.md` step 8): no copying after changes. Race logs from the rig arrive in `Z:\CrashReport-recordings\`.
 
 ## Definition of done for a feature

@@ -1,6 +1,6 @@
 # Manual tests
 
-Claude Code cannot run AC. When a task needs one of these, ask the maintainer to run it and paste back the listed evidence.
+Claude Code can run AC offline itself with `tools/ac_offline.ps1` (D15): offline parts of a test (MT0, the AI part of MT2) it runs and checks on its own. Anything online, anything that needs someone driving, and anything that needs judging by eye stays with the maintainer: ask them to run it and paste back the listed evidence.
 
 ## MT1: Preflight
 1. Disable the pedal HUD app, start a session, open CrashReport.

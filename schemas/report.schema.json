@@ -11,7 +11,9 @@
       "properties": {
         "track": { "type": "string" },
         "session_type": { "type": "string" },
-        "session_start_iso": { "type": "string" }
+        "session_start_iso": { "type": "string" },
+        "server_id": { "type": "string", "description": "last part of the LFM server name, e.g. 346028-1 (A21)" },
+        "log": { "type": ["string", "null"], "description": "the race log the incidents came from" }
       }
     },
     "report_deadline_iso": { "type": "string" },

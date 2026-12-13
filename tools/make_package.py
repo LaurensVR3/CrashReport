@@ -134,14 +134,14 @@ def build(incidents_path: Path, director_path: Path, out_root: Path | None, lfm_
         drivers = [{"name": names[player], "car_index": player, "role": "reporter"}]
         drivers += [{"name": names[c], "car_index": c, "role": "involved"} for c in others]
         category = "Causing a collision in Lap 1" if lap == 1 else "Causing a collision"
-        other_names = [names[c] for c in others]
+        other_names = [display(names[c]) for c in others]  # "#11 Sam Example" (the log has "#11 | Sam Example")
         comment = f"Lap {lap}: contact between my car and {other_names[0]}."
         if len(other_names) > 1:
             comment += " Also involved: " + ", ".join(other_names[1:]) + "."
         report = {
             "schema_version": 1,
             "race": {"track": header.get("track_name") or header["track_id"], "session_type": session,
-                     "session_start_iso": header["started_iso"]},
+                     "session_start_iso": header["started_iso"], "server_id": server, "log": incidents.get("log")},
             "report_deadline_iso": deadline.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "lfm_plus": lfm_plus,
             "incident": {

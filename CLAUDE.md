@@ -14,7 +14,7 @@ An Assetto Corsa 1 app (Custom Shaders Patch, Lua) that builds LFM incident repo
 - You may run Assetto Corsa only offline, on the PC you run on, and only through `tools/ac_offline.ps1` (D15). Never join a server or start AC another way: the race.ini CM leaves behind can point at an LFM server. Claim only what the run's evidence shows (screenshots, CSP log, race logs). For online races, driving, and anything the maintainer must judge, give a check from `docs/MANUAL_TESTS.md` and wait for the pasted result. Screenshots and the drive click need the screen unlocked; if a shot shows the lock screen, say so.
 
 ## YAGNI
-Build the smallest thing that works. No GUI, no installer, no settings screen, no upload, no blue-flag mode, no abstractions for later. Configuration is `settings.ini`; status is one `ui.text` line. Add something only when a milestone in `docs/SPEC.md` needs it.
+Build the smallest thing that works. No installer, no settings screen, no automatic upload, no blue-flag mode, no abstractions for later. Configuration is `settings.ini`; the in-game status is one `ui.text` line. Exception asked by the maintainer (2026-12-13, D26 to D28): one desktop window (`tools/report_app.pyw`, tkinter) that makes the videos and helps the user upload them by hand to YouTube and fill in LFM's form. Add something only when a milestone in `docs/SPEC.md` needs it.
 
 ## Workflow
 1. Plan mode first.
@@ -38,7 +38,7 @@ Build the smallest thing that works. No GUI, no installer, no settings screen, n
 - Summarise a race log: `python3 tools/log_summary.py <log.jsonl>`
 - Find the player's incidents in a race log: `python3 tools/find_incidents.py <log.jsonl> [-o incidents.json]`
 - Build report packages after a director run: `python3 tools/make_package.py <incidents.json> <director.jsonl> [--lfm-plus]`
-- All of it at the end of the day (the maintainer's one step, every unprocessed race in the report window): `CrashReport videos.cmd`, or `powershell -ExecutionPolicy Bypass -File tools\make_videos.ps1 [-Log <race log>] [-LfmPlus]`
+- The maintainer's tool: the desktop icon (`powershell -ExecutionPolicy Bypass -File tools\make_shortcut.ps1` creates it), or `pythonw tools\report_app.pyw`. Its logic is in `tools/races.py` and `tools/obs_control.py`.
 - Run AC offline and collect evidence: `powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Session race -Ai 5 -Seconds 150 -DriveAt 50` (output in `C:\Development\CrashReport\runs\<timestamp>`)
 - AC on the dev PC and the sim rig loads `app/CrashReport` straight from the share through a symlink (`docs/DEV_SANDBOX.md` step 8): no copying after changes. Race logs from the rig arrive in `Z:\CrashReport-recordings\`.
 

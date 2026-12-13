@@ -36,6 +36,7 @@ Build the smallest thing that works. No GUI, no installer, no settings screen, n
 - Validate a package: `python3 tools/validate_package.py <package_dir> [--blue-flag]`
 - Run tests: `python3 -m unittest discover -s tests`
 - Summarise a race log: `python3 tools/log_summary.py <log.jsonl>`
+- Find the player's incidents in a race log: `python3 tools/find_incidents.py <log.jsonl> [-o incidents.json]`
 - Run AC offline and collect evidence: `powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Session race -Ai 5 -Seconds 150 -DriveAt 50` (output in `C:\Development\CrashReport\runs\<timestamp>`)
 - AC on the dev PC and the sim rig loads `app/CrashReport` straight from the share through a symlink (`docs/DEV_SANDBOX.md` step 8): no copying after changes. Race logs from the rig arrive in `Z:\CrashReport-recordings\`.
 

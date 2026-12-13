@@ -20,6 +20,7 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 ## Now (2026-12-13, sim rig)
 - M0 done. Logs of the 2026-12-12 LFM sessions and their replays are in `Z:\CrashReport-recordings\lfm-2026-12\` (never commit them: real driver names). Online, contacts come from samples (S2).
 - S1 and S3 PASSED: in replay mode the app plays each incident (every involved car chase then cockpit, reporter first, then top-down over the reporter) at x1 with the report layout, and OBS records each one in its own profile/collection (D18 to D20). OBS once changed the maintainer's own profile and scene positions; repaired and fixed (A18).
+- Videos have AC's sound and the HUD sits top centre (D22); OBS saves one screenshot per view in `C:\Development\CrashReport\director\shots\`. Test videos deleted on the maintainer's request; only the package video is kept.
 - M3 works end to end on the T1 crash: `C:\Development\CrashReport\2026-12-12_vhe_interlagos_race\incident-01_lap-1_...\` (incident.mp4 90.8 s 1080p60, report.md, report.json; validator OK). LFM deadline for that race: 2026-12-14 16:31 UTC.
 - Flow for a race, all on the rig:
   1. `python tools/find_incidents.py <race log> -o <incidents.json>`
@@ -28,5 +29,5 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
   T1 crash: log `20261212-173151_vhe_interlagos_s1.jsonl`, replay `Documents\Assetto Corsa\replay\temp\AC_121226-175516_R_ks_mazda_mx5_cup_vhe_interlagos_acf_gp_lfm.acreplay`.
 
 ## Next
-1. Maintainer: watch the T1 package video (MT4) and hold report.md against LFM's form (MT5); confirm their own OBS looks as before; say if name tags or apps should be bigger.
+1. Maintainer: watch the T1 package video (MT4; sound? Realtime highlight A20) and hold report.md against LFM's form (MT5); confirm their own OBS looks as before; say if name tags or apps should be bigger.
 2. Claude Code: one command for the whole flow (log + replay in, packages out; match the replay to the log by time); A19 lap numbering once the maintainer confirms; larger name tags if wanted (`ui.onDriverNameTag`, verify); turn numbers (A2) later.

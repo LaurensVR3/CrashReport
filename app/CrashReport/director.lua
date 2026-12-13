@@ -19,7 +19,7 @@ local file, steps, current, stepTime, waitTime, status
 local frameMs, firstFrame, lastFrame
 local carsInView, topCam, topHeight
 local recordCfg, obs, rec, recWait, prepared -- rec: nil (off), starting, on, failed, stopping, stopped
-local incidents, incidentIndex, startCfg
+local incidents, incidentIndex, startCfg, runName, shotDir
 local TOP_FOV = 50 -- vertical, degrees
 
 -- Some fields in the SDK definitions are missing from the CSP build on the sim rig ('struct state_sim
@@ -126,7 +126,9 @@ function M.start(cfg)
   incidents, startCfg = loaded, cfg
   local desktopSet = nil
   if cfg.desktop >= 0 then desktopSet = ac.setCurrentDesktop(cfg.desktop) end
-  file = assert(io.open(dir .. '\\' .. os.date('%Y%m%d-%H%M%S') .. '.jsonl', 'w'))
+  runName = os.date('%Y%m%d-%H%M%S')
+  shotDir = dir .. '\\shots'
+  file = assert(io.open(dir .. '\\' .. runName .. '.jsonl', 'w'))
   frameMs = sim.replayFrameMs
   if cfg.obs and cfg.obs.record then
     recordCfg = { host = cfg.obs.host, port = cfg.obs.port, password = cfg.obs.password, directory = cfg.output_dir .. '\\videos' }
@@ -242,6 +244,14 @@ function M.update(dt)
     end
     write({ type = 'check', step = current, ok = ok, requested_frame = frame, top_height_m = step.view.top and topHeight or nil })
     if not ok then applyView(step) end
+  end
+
+  -- While recording: one OBS screenshot per view, just after the contact, to check the recorded picture.
+  if rec == 'on' and not step.shot and stepTime >= startCfg.lead_in_s + 0.3 then
+    step.shot = true
+    io.createDir(shotDir)
+    local path = string.format('%s\\%s_i%d_s%d_car%d_%s.png', shotDir, runName, incidentIndex, current, step.car, step.view.name)
+    obs.screenshot(path, function(ok, err) write({ type = 'screenshot', step = current, ok = ok, error = err, path = path }) end)
   end
 
   if frame >= lastFrame then

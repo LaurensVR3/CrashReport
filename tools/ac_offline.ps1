@@ -281,7 +281,7 @@ function Hide-DeskApps([string] $path, [int] $desk) {
 # ac.getAppWindows() on the rig (2026-12-13): Realtime 285x300, Essentials 935x121, Pedals 143x110.
 $reportApps = [ordered]@{
   'REAL_TIME_APP' = @(10, 10, 1.3)      # standings, top left (R5, R7)
-  'AC_ESSENTIALS' = @(492, 950, 1.0)    # basic HUD, bottom centre (R6)
+  'AC_ESSENTIALS' = @(492, 10, 1.0)     # basic HUD, top centre (R6): at the bottom AC's replay bar covered it (OBS shots 2026-12-13)
   'PEDALS'        = @(1620, 845, 2.0)   # pedal inputs, bottom right, large (R6)
 }
 

@@ -32,7 +32,7 @@ Claude Code runs this itself with `tools/ac_offline.ps1 -Replay` (spike S1 passe
 ## MT4: Recording (spike S3)
 Claude Code runs the capture itself (`[OBS] record = true`, replay command in `docs/HANDOFF.md`); the video lands in `C:\Development\CrashReport\videos\`.
 1. Watch the newest video.
-**Paste back:** yes/no: pedal HUD, HUD, Realtime app (selected car highlighted) and driver names visible and legible throughout; wheel visible and not locked in every cockpit view; anything that looks wrong. Also: is your own OBS setup (scenes, canvas) as you left it?
+**Paste back:** yes/no: sound plays and sounds right (the replay is stepped per frame), pedal HUD, HUD, Realtime app (selected car highlighted; A20) and driver names visible and legible throughout; wheel visible and not locked in every cockpit view; anything that looks wrong. Also: is your own OBS setup (scenes, canvas) as you left it?
 
 ## MT5: Package
 Claude Code builds it (`tools/make_package.py`, see `docs/HANDOFF.md`); the first one is the T1 crash package in `C:\Development\CrashReport\2026-12-12_vhe_interlagos_race\` on the sim rig.

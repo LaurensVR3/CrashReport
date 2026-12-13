@@ -8,6 +8,12 @@ local M = { state = 'idle', error = nil }
 local sock, identified, nextId = nil, false, 0
 local pending, queue = {}, {}
 local saved = {} -- the user's OBS profile and scene collection, restored after recording
+local scene -- our scene, once startRecording has found it
+
+local INPUT = 'CrashReport AC window'
+-- The window string is the one the maintainer's own OBS scenes use for AC. capture_audio records only
+-- AC's sound (not desktop audio, so no voice chat or microphone); needs Windows 10 2004 or later.
+local CAPTURE = { window = 'Assetto Corsa:acsW:acs.exe', method = 2, cursor = false, capture_audio = true }
 
 local function send(t)
   sock(JSON.stringify(t))
@@ -136,7 +142,8 @@ local REPORT_VIDEO = { baseWidth = 1920, baseHeight = 1080, outputWidth = 1920, 
 -- Every setting is written only after OBS confirms our profile is the active one.
 -- Refuses if OBS is already recording or streaming. finish(ok, err, videoSettings).
 function M.startRecording(opts, finish)
-  local scene, collections, profiles, video
+  local collections, profiles, video
+  local itemId
   local function profileParam(category, name, value)
     return req('SetProfileParameter', { parameterCategory = category, parameterName = name, parameterValue = value })
   end
@@ -171,18 +178,39 @@ function M.startRecording(opts, finish)
     function(nextStep, fail)
       -- 601 = resource already exists: the capture was made on an earlier run.
       req('CreateInput', {
-        sceneName = scene, inputName = 'CrashReport AC window', inputKind = 'window_capture', sceneItemEnabled = true,
-        inputSettings = { window = 'Assetto Corsa:acsW:acs.exe', method = 2, cursor = false, capture_audio = false },
+        sceneName = scene, inputName = INPUT, inputKind = 'window_capture', sceneItemEnabled = true,
+        inputSettings = CAPTURE,
       }, nil, { [601] = true })(nextStep, fail)
+    end,
+    -- Settings again for a capture made by an earlier version (it had no audio, 2026-12-13).
+    req('SetInputSettings', { inputName = INPUT, inputSettings = CAPTURE, overlay = true }),
+    function(nextStep, fail) -- built here: `scene` is only known once GetCurrentProgramScene has answered
+      req('GetSceneItemId', { sceneName = scene, sourceName = INPUT }, function(d) itemId = d.sceneItemId end)(nextStep, fail)
+    end,
+    -- The window fills the 1920x1080 frame, whatever position an earlier canvas left stored.
+    function(nextStep, fail)
+      req('SetSceneItemTransform', { sceneName = scene, sceneItemId = itemId, sceneItemTransform = {
+        positionX = 0, positionY = 0, alignment = 5, rotation = 0,
+        boundsType = 'OBS_BOUNDS_SCALE_INNER', boundsAlignment = 0, boundsWidth = 1920, boundsHeight = 1080,
+        cropLeft = 0, cropRight = 0, cropTop = 0, cropBottom = 0,
+      } })(nextStep, fail)
     end,
     req('StartRecord', nil),
   }, function(ok, err) finish(ok, err, video) end)
+end
+
+-- Save what OBS is recording right now as a PNG (960 px wide), to check the picture. finish(ok, err).
+function M.screenshot(path, finish)
+  if not scene then return finish(false, 'not recording') end
+  M.request('SaveSourceScreenshot', { sourceName = scene, imageFormat = 'png', imageFilePath = path, imageWidth = 960 },
+    function(ok, _, status) finish(ok, not ok and tostring(status and status.comment) or nil) end)
 end
 
 -- Stop recording, wait until it has really stopped, then put the user's profile and scene collection back.
 -- finish(ok, err, outputPath).
 function M.stopRecording(finish)
   local outputPath
+  scene = nil
   chain({
     req('StopRecord', nil, function(d) outputPath = d.outputPath end),
     waitFor('GetRecordStatus', nil, function(d) return not d.outputActive end, 'the recording to stop', 20),

@@ -21,7 +21,7 @@ Replay files from real races are for M2 (and spike S4). Replays are not assumed 
 JSON Lines, one file per session, written to a configured folder, flushed regularly so a crash loses little. Line types, each with `type`, `session_time_s` and `replay_time_s` (the position in the replay being recorded; how to read it is unverified):
 - `session`: header with track, session type, start time (ISO), car list with driver names and indexes, which car is the player.
 - `sample`: all cars, about 5 to 10 times a second: position (world and spline), speed, damage values if readable, lap, race position. This is the safety net: contacts, including ones between two other cars, can be reconstructed offline even if the collision callback misses them.
-- `contact`: from the collision callback, whatever it passes (may only fire for the player's car).
+- `contact`: from the collision callback, whatever it passes. Online it never names the other car and misses remote car-to-car contacts (spike S2), so M1 finds contacts from `sample` lines (damage jump plus a car within a few metres) and uses `contact` lines only as a hint.
 - `event`: flags, pit entry/exit, session end.
 Log raw values. Do not score or filter in the app; that happens in M1. Format: `schemas/race-log.schema.json`. Check a log with `python3 tools/log_summary.py <log.jsonl>`.
 

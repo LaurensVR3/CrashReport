@@ -8,7 +8,7 @@ Claude Code reads this first in every session and rewrites **Now** and **Next** 
 | PC | Role | Set up |
 | --- | --- | --- |
 | Dev PC | Coding, Claude Code, offline tests | AC + CM + CSP 0.2.11. Git trusts the share (`safe.directory`). App symlink: done (2026-12-11). `tools/ac_offline.ps1` works here (16:9 screen) |
-| Sim rig | Driving, real LFM races | Z: mapped, `C:\Development\CrashReport` exists. App symlink: not yet. Claude Code/git: unknown |
+| Sim rig | Driving, real LFM races | AC on `D:\SteamLibrary`, CSP 0.2.11. Z: mapped. App: a plain copy in `apps\lua\CrashReport` (2026-12-11, same `CrashReport.lua` as the repo on 2026-12-13), not the symlink yet. Claude Code + git work (`safe.directory` set 2026-12-13). Replay autosave on (`replay\temp`, 10 per type) |
 
 Shared by both: the repo on Z:, `app/CrashReport/settings.ini` (git-ignored, read through the symlink).
 Local to each PC: AC install, race logs in `C:\Development\CrashReport\logs`, replays, Claude Code memory.
@@ -17,13 +17,13 @@ Recordings meant for Claude Code go to `Z:\CrashReport-recordings\` (outside the
 First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use git there, the share must be trusted once:
 `git config --global --add safe.directory '%(prefix)///Synology/home/Laurens/Development/CrashReport'`
 
-## Now (2026-12-13)
-- M0 recorder works offline on the dev PC (spike S5 PASS). Claude Code runs AC itself with `tools/ac_offline.ps1` (D15); the app loads through the symlink.
-- S2 offline part answered (Pau, 11 AI, 2026-12-13): 75 contacts, 24 car-to-car from 6 pairs and 51 with the track. `collidedWith` = other car index + 1 on every pair; callback fires once per contact start; damage in the contact line lags, take it from later samples. Log copied to `Z:\CrashReport-recordings\offline-ai\`. S2 stays BLOCKED until one LFM race (a contact the maintainer saw, remote cars).
-- Driving starts only when AC opens in front. Under `claude rc` (VS Code in front) it opened behind and ignored the drive click; from a terminal in front it worked first time. The player car never drives (no inputs), so offline contacts are AI-only.
-- Pau (`-Track tmm_pau -Layout ''`, 34 pit boxes, walls close) is the track to use; `-Layout ''` needs `-Command`, see the script header.
+## Now (2026-12-13, sim rig)
+- M0 recorder works online. Logs of four LFM sessions (Interlagos, 2026-12-12, 24 and 18 cars) plus one practice, and the four Dec 12 replays, are in `Z:\CrashReport-recordings\lfm-2026-12\`. No logs exist for the LFM races of Dec 10 and Dec 11 19:32/19:55 (replays only).
+- Spike S2 recorded as FAIL for the callback online: `ac.onCarCollision` never names the other car online, misses remote car-to-car contacts and calls the player's car-to-car hits "track". Remote damage and positions are synced, so contacts are found from samples (damage jump plus a car within a few metres). SPEC and A6 updated. M0 is done.
+- The player's one logged car-to-car incident: race 17:31, lap 1, 163.9 to 167.5 s (with #11, then #4 and #13). Waiting for the maintainer to say whether that is one they remember.
+- Offline AI log for tests: `Z:\CrashReport-recordings\offline-ai\` (Pau, 11 AI).
 
 ## Next
-1. Maintainer: on the sim rig, create the app symlink (`docs/DEV_SANDBOX.md` step 8) and do one LFM race (MT2 steps 3 to 4); copy the log to `Z:\CrashReport-recordings\` and list the contacts you had or saw (lap, rough time, who).
-2. Claude Code: with that log, record S2 (PASS or not, remote cars yes or no). M0 is then done.
-3. M1 (analysis) waits for the maintainer's go. The Pau log is a ready test input for it.
+1. Maintainer: confirm or correct the 17:31 lap-1 incident, and list other incidents you remember from the Dec 12 races (session, lap, rough time, who). Optional: replace the app copy on the rig with the symlink (`docs/DEV_SANDBOX.md` step 8).
+2. M1 (analysis) waits for the maintainer's go. Detector from samples: damage jump on two cars in the same sample within a few metres. Test inputs: the two Dec 12 race logs (66 and 68 damage jumps) and the Pau log.
+3. Spike S4 before M2: whether the race replay's frames start at 0 while the race log continues from qualifying (A12).

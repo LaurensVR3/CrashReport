@@ -32,11 +32,6 @@ body:
       label: Versions
       description: Windows, CSP, OBS, Python, and the CrashReport download date or commit.
       placeholder: Windows 11, CSP 0.2.11, OBS 33.0, Python 3.13, downloaded 2026-12-14
-  - type: dropdown
-    id: lfmplus
-    attributes:
-      label: LFM+?
-      options: ["No", "Yes"]
   - type: textarea
     id: log
     attributes:

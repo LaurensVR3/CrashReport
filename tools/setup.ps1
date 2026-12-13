@@ -16,7 +16,7 @@ if (-not $pythonw -or -not $python) { throw 'Python 3 not found: install it from
 # 1. settings
 $settings = Join-Path $app 'settings.ini'
 if (Test-Path $settings) { "Settings: $settings (kept)" }
-else { Copy-Item (Join-Path $app 'settings.example.ini') $settings; "Settings: created $settings. With LFM+, set lfm_plus = true and max_reports = 3 in it." }
+else { Copy-Item (Join-Path $app 'settings.example.ini') $settings; "Settings: created $settings" }
 
 # 2. the app in AC
 $acDir = & $python -I -c "import sys; sys.path.insert(0, sys.argv[1]); import races; print(races.find_ac_dir() or '')" $PSScriptRoot

@@ -43,8 +43,7 @@ Known limits: tracks without a layout are not supported yet, and only races (not
    powershell -ExecutionPolicy Bypass -File tools\setup.ps1
    ```
    This creates `app\CrashReport\settings.ini`, links the app into Assetto Corsa (`apps\lua\CrashReport`) and puts a **CrashReport** icon on your desktop.
-3. With LFM+, open `app\CrashReport\settings.ini` and set `lfm_plus = true` and `max_reports = 3` (72 hours to report instead of 48).
-4. Race on LFM. Then double-click the desktop icon.
+3. Race on LFM. Then double-click the desktop icon.
 
 To update: download again (or `git pull`) into the same folder.
 
@@ -61,7 +60,7 @@ To update: download again (or `git pull`) into the same folder.
 This is early, and the best way to make it better is to hear how it works for you. **Please [open an issue](../../issues/new/choose)** for anything: a bug, a confusing step, a video LFM rejected, a missing feature, or just "it worked on my setup". Useful to include:
 
 - what you did and what happened (a screenshot helps),
-- your Windows, CSP, OBS and Python versions, and whether you have LFM+,
+- your Windows, CSP, OBS and Python versions,
 - for a failed recording: the newest file in `Documents\CrashReport\director\` (it lists what the tool did).
 
 Please don't post other drivers' names, race logs or your OBS password in public issues.

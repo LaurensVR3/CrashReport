@@ -17,4 +17,4 @@ body:
     id: setup
     attributes:
       label: Your setup (optional)
-      description: Windows, CSP, OBS and Python versions; LFM+ or not; which tracks and cars you race.
+      description: Windows, CSP, OBS and Python versions; which tracks and cars you race.

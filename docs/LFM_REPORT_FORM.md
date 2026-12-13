@@ -2,6 +2,8 @@
 
 Captured from the maintainer's own view of the form on lowfuelmotorsport.com (modal "Report Incident", header shows a numeric id and the race name, here an Interlagos race). The form can change; re-check before a release. CrashReport never submits it. It prepares everything so each field can be copied in.
 
+Where: reports are filed from https://lowfuelmotorsport.com/myaccount/myraces (the maintainer, 2026-12-13). The desktop tool's "Open My Races" button opens it.
+
 The header shows the reports left for the race, for example "Reports left: 3 (0 / 3 used)". That is the per-account allowance and confirms the cap is configurable.
 
 | Field | Required | Type | CrashReport source |

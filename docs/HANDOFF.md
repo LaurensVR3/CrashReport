@@ -28,4 +28,4 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 ## Next
 1. Maintainer: MT7 (desktop tool, by eye; Upload to YouTube once). Stewards' feedback on the T1 video pending. Still open: A19 lap numbering, A21 server number.
 2. Windows Firewall asked to allow "OBS Browser Page" when the tool started OBS (browser sources in the maintainer's own scenes); left for the maintainer to answer.
-3. Claude Code: polish from MT7 feedback. LFM's race page address is unknown, so "Open LFM" opens the home page; if the maintainer pastes a race page URL, open the race directly.
+3. Claude Code: polish from MT7 feedback. Reports are filed from LFM's My Races page (https://lowfuelmotorsport.com/myaccount/myraces); the card's "Open My Races" button opens it.

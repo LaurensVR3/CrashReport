@@ -29,6 +29,7 @@ import obs_control  # noqa: E402
 import races  # noqa: E402
 
 YOUTUBE_UPLOAD = "https://www.youtube.com/upload"
+LFM_MY_RACES = "https://lowfuelmotorsport.com/myaccount/myraces"  # where reports are filed (maintainer)
 SECONDS_PER_INCIDENT, SECONDS_PER_RACE = 110, 60
 URGENT_HOURS = 12
 RED, GREEN, MUTED = "#b00020", "#1b7f3b", "#5f6368"
@@ -500,9 +501,9 @@ class App:
         form.grid(row=2, column=2, sticky="ew", pady=(10, 0))
         top = ttk.Frame(form)
         top.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 4))
-        ttk.Label(top, text=f"On LFM, open race {server} and press Report Incident. Fill in (buttons copy):",
-                  style="Muted.TLabel").pack(side="left")
-        ttk.Button(top, text="Open LFM", command=lambda: webbrowser.open("https://lowfuelmotorsport.com")).pack(side="left", padx=8)
+        ttk.Button(top, text="Open My Races", command=lambda: webbrowser.open(LFM_MY_RACES)).pack(side="left", anchor="n")
+        wrapping(top, f"on LFM, find the {local(race.started)} race (server {server}) and report the incident. "
+                      "Fill in (buttons copy):").pack(side="left", fill="x", expand=True, padx=(8, 0))
         message = None
         rows = [("Lap", str(inc["lap"])),
                 ("Turn", None),

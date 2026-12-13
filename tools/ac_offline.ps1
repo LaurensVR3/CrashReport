@@ -3,8 +3,14 @@
 # Content Manager's AppIdStarter does, takes screenshots, closes the game, restores race.ini
 # and copies the AC/CSP logs into the run folder. Its only input to the game is the optional
 # -DriveAt click on the pit menu's drive icon. Screenshots and the click need an unlocked screen.
+# Before clicking it brings AC to the front (one Alt tap, which goes to the window in front, not
+# to AC) and clicks only if AC is in front; run.txt says whether driving started. AC ignores the
+# click when it opened behind other windows (seen 2026-12-13), so start runs with AC able to open in front.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 [-Session practice|race] [-Ai 5] [-Seconds 120] [-DriveAt 50]
+#
+# A track without layouts (e.g. tmm_pau) needs -Layout '', which -File cannot pass; use
+#   powershell -ExecutionPolicy Bypass -Command "& .\tools\ac_offline.ps1 -Track tmm_pau -Layout '' ..."
 #
 # Output: <OutRoot>\<timestamp>\ with shot_*.png, custom_shaders_patch.log, log.txt, run.txt.
 param(
@@ -158,7 +164,32 @@ Add-Type -Namespace W -Name Dpi -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, System.UIntPtr e);
+[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint pid);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
+[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int cmd);
+[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, System.UIntPtr e);
 '@
+# True if the window in front belongs to process $id.
+function Test-Foreground([int] $id) {
+  $fpid = [uint32]0
+  [W.Dpi]::GetWindowThreadProcessId([W.Dpi]::GetForegroundWindow(), [ref] $fpid) | Out-Null
+  return $fpid -eq $id
+}
+# Bring the game window to the front. Windows refuses SetForegroundWindow from a background
+# process unless a key event came first, hence the Alt tap (a harness key, never sent to AC:
+# it goes to whatever window is in front before the switch). Returns whether AC is in front.
+function Set-AcForeground($proc) {
+  $proc.Refresh()
+  $h = $proc.MainWindowHandle
+  if ($h -eq [IntPtr]::Zero) { return $false }
+  if (Test-Foreground $proc.Id) { return $true }
+  [W.Dpi]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W.Dpi]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+  [W.Dpi]::ShowWindow($h, 9) | Out-Null   # SW_RESTORE
+  [W.Dpi]::SetForegroundWindow($h) | Out-Null
+  Start-Sleep -Milliseconds 1500
+  return (Test-Foreground $proc.Id)
+}
 # Left click at a point given as a fraction of the primary screen (harness input, not the app's).
 function Invoke-Click([double] $fx, [double] $fy) {
   $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -168,6 +199,16 @@ function Invoke-Click([double] $fx, [double] $fy) {
   [W.Dpi]::mouse_event(0x4, 0, 0, 0, [UIntPtr]::Zero)
 }
 [W.Dpi]::SetProcessDPIAware() | Out-Null
+# True while AC's pit menu is on screen: the drive icon's block is pure red (189,0,0 on the dev PC,
+# 2026-12-13); in the cockpit view the same pixel is scenery.
+function Test-PitMenu {
+  $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $bmp = New-Object Drawing.Bitmap 1, 1
+  $g = [Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen([int]($b.Width * 6 / 1600), [int]($b.Height * 60 / 900), 0, 0, (New-Object Drawing.Size 1, 1))
+  $c = $bmp.GetPixel(0, 0); $g.Dispose(); $bmp.Dispose()
+  return ($c.R -gt 150 -and $c.G -lt 40 -and $c.B -lt 40)
+}
 function Save-Shot([string] $path) {
   $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
   $full = New-Object Drawing.Bitmap $b.Width, $b.Height
@@ -182,6 +223,7 @@ function Save-Shot([string] $path) {
 # --- run ------------------------------------------------------------------------
 $started = Get-Date
 $exitedBy = 'not started'
+$driveNote = if ($DriveAt -gt 0) { 'drive click not reached' } else { 'no drive click asked' }
 try {
   $p = Start-Process -FilePath "$AcDir\acs.exe" -WorkingDirectory $AcDir -PassThru
   $n = 0
@@ -191,8 +233,18 @@ try {
     if ($DriveAt -gt 0 -and $elapsed -ge $DriveAt) {
       # Top icon of AC's left pit-menu bar (steering wheel) starts driving. Checked on the dev PC
       # (16:9 screen, 2026-12-11); other aspect ratios may need another position.
-      Invoke-Click (20 / 1600) (73 / 900); $DriveAt = 0
-      Start-Sleep -Seconds 3; Save-Shot (Join-Path $out ('drive_{0}s.png' -f $elapsed))
+      # Click only when AC is the window in front: on 2026-12-13 AC opened behind VS Code and the
+      # click landed in VS Code instead.
+      # When AC opened behind other windows and was brought to the front later, it ignored the
+      # click (2026-12-13; minimize/restore and repeated clicks did not help), so check the result.
+      if (Set-AcForeground $p) {
+        Invoke-Click (20 / 1600) (73 / 900)
+        Start-Sleep -Seconds 2
+        $driveNote = if (Test-PitMenu) { "drive click at $elapsed s IGNORED: pit menu still shown, the session will not start" }
+                     else { "drive click at $elapsed s: driving" }
+      } else { $driveNote = "drive click skipped at $elapsed s: AC was not the window in front" }
+      $DriveAt = 0
+      Start-Sleep -Seconds 1; Save-Shot (Join-Path $out ('drive_{0}s.png' -f $elapsed))
     }
     if ($ShotEvery -gt 0 -and $elapsed -ge ($n + 1) * $ShotEvery) {
       $n++; Save-Shot (Join-Path $out ('shot_{0:D2}_{1}s.png' -f $n, $elapsed))
@@ -215,6 +267,7 @@ foreach ($f in 'custom_shaders_patch.log', 'log.txt') {
 $summary = @(
   "session: $Session, ai: $Ai, track: $Track/$Layout, car: $Car"
   "started: $started, ran: $([int]((Get-Date) - $started).TotalSeconds) s, end: $exitedBy"
+  $driveNote
   'CSP log lines about CrashReport or Lua errors:'
 )
 $csp = Join-Path $out 'custom_shaders_patch.log'

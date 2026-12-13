@@ -328,6 +328,12 @@ try {
       $frontTried = $true
       $driveNote = if (Set-AcForeground $p) { "AC brought to the front at $elapsed s" } else { "AC NOT in front at $elapsed s: screenshots show other windows" }
     }
+    # Replay mode: stop 2 s after the director says it is done (its log is the newest one since the start).
+    if ($replayName) {
+      $dlog = Get-ChildItem 'C:\Development\CrashReport\director' -Filter *.jsonl -ErrorAction SilentlyContinue |
+        Where-Object { $_.LastWriteTime -ge $started } | Sort-Object LastWriteTime | Select-Object -Last 1
+      if ($dlog -and (Select-String -Path $dlog.FullName -Pattern '"type":"done"' -Quiet)) { Start-Sleep -Seconds 2; break }
+    }
     if ($ShotEvery -gt 0 -and $elapsed -ge ($n + 1) * $ShotEvery) {
       $n++; Save-Shot (Join-Path $out ('shot_{0:D2}_{1}s.png' -f $n, $elapsed))
     }

@@ -16,6 +16,9 @@
 # Report view (D18): for a replay launch only, it shows the steering wheel (video.ini HIDE_STEER=0,
 # LOCK_STEER=0) and names over cars (gameplay.ini DRIVER_NAME_DISPLAYER), and backs up acos.ini
 # (app desktops). All three files are restored afterwards, like race.ini.
+# It also runs AC as a 1920x1080 window (16:9 video, our choice for legibility) and fills AC's 4th app
+# desktop (DESK_3) with the apps LFM requires, enlarged: Realtime (standings), Essentials (HUD), Pedals.
+# The director switches to it (settings.ini [DIRECTOR] desktop = 3).
 # replay's -Track, -Layout and -Car. The file is copied into Documents\Assetto Corsa\replay if it is
 # not there yet (the original stays). The app's director (settings.ini [DIRECTOR]) then plays it.
 #   powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay <path> -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 120 -ShotEvery 3
@@ -256,6 +259,24 @@ function Set-IniValue([string] $path, [string] $section, [string] $key, [string]
   [IO.File]::WriteAllLines($path, $lines.ToArray())
 }
 
+# Hide every app window on one AC app desktop (acos.ini DESK_<n>_FORM_* sections).
+function Hide-DeskApps([string] $path, [int] $desk) {
+  $lines = [IO.File]::ReadAllLines($path); $in = $false
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    if ($lines[$i] -match '^\s*\[(.+)\]\s*$') { $in = $Matches[1].StartsWith("DESK_$($desk)_FORM_"); continue }
+    if ($in -and $lines[$i] -match '^\s*VISIBLE\s*=') { $lines[$i] = 'VISIBLE=0' }
+  }
+  [IO.File]::WriteAllLines($path, $lines)
+}
+
+# Report layout for a 1920x1080 window: app form name -> x, y, scale. Sizes at scale 1 from
+# ac.getAppWindows() on the rig (2026-12-13): Realtime 285x300, Essentials 935x121, Pedals 143x110.
+$reportApps = [ordered]@{
+  'REAL_TIME_APP' = @(10, 10, 1.3)      # standings, top left (R5, R7)
+  'AC_ESSENTIALS' = @(492, 950, 1.0)    # basic HUD, bottom centre (R6)
+  'PEDALS'        = @(1620, 845, 2.0)   # pedal inputs, bottom right, large (R6)
+}
+
 # --- run ------------------------------------------------------------------------
 $viewFiles = @()
 if ($replayName) { $viewFiles = @('video.ini', 'gameplay.ini', 'acos.ini' | ForEach-Object { Join-Path $docs "cfg\$_" }) }
@@ -268,6 +289,17 @@ try {
     Set-IniValue $viewFiles[0] 'ASSETTOCORSA' 'HIDE_STEER' '0'               # R9: wheel visible
     Set-IniValue $viewFiles[0] 'ASSETTOCORSA' 'LOCK_STEER' '0'               # R9: wheel not locked
     Set-IniValue $viewFiles[1] 'DRIVER_NAME_DISPLAYER' 'IS_ACTIVE' '1'       # R7: names over cars, TODO(verify) by screenshot
+    Set-IniValue $viewFiles[0] 'VIDEO' 'WIDTH' '1920'
+    Set-IniValue $viewFiles[0] 'VIDEO' 'HEIGHT' '1080'
+    Set-IniValue $viewFiles[0] 'VIDEO' 'FULLSCREEN' '0'
+    Hide-DeskApps $viewFiles[2] 3
+    foreach ($app in $reportApps.Keys) {
+      $x, $y, $scale = $reportApps[$app]
+      Set-IniValue $viewFiles[2] "DESK_3_FORM_$app" 'POSX' "$x"
+      Set-IniValue $viewFiles[2] "DESK_3_FORM_$app" 'POSY' "$y"
+      Set-IniValue $viewFiles[2] "DESK_3_FORM_$app" 'SCALE' "$scale"
+      Set-IniValue $viewFiles[2] "DESK_3_FORM_$app" 'VISIBLE' '1'
+    }
   }
   $p = Start-Process -FilePath "$AcDir\acs.exe" -WorkingDirectory $AcDir -PassThru
   $n = 0

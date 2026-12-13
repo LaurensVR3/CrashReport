@@ -1,5 +1,5 @@
 -- Director (spike S1): in replay mode, play one incident through the LFM views at x1 speed:
--- chase camera 2 on car A, then car B, then cockpit on car A, then car B (rules R8, R9, R14).
+-- chase camera 2 on every involved car (reporter first), then the cockpit of each (rules R8, R9, R10, R14).
 -- It only moves the replay position, the focused car and the camera; it never sends inputs.
 -- API calls checked against docs/ref/lua-sdk/ac_apps/lib.lua (CSP 0.2.11).
 -- Writes what it asked for and what AC reports back to <output_dir>\director\<time>.jsonl.
@@ -55,7 +55,7 @@ local function appWindows()
   return list
 end
 
--- cfg: output_dir, frame (incident frame in this replay), car_a, car_b, lead_in_s, tail_s,
+-- cfg: output_dir, frame (incident frame in this replay), cars (0-based indexes, reporter first), lead_in_s, tail_s,
 -- desktop (AC app desktop 0 to 3 with the report layout, -1 = keep the current one)
 function M.start(cfg)
   local sim = ac.getSim()
@@ -71,16 +71,18 @@ function M.start(cfg)
   lastFrame = math.min(sim.replayFrames - 1, cfg.frame + tail)
   steps = {}
   for _, view in ipairs(VIEWS) do
-    for _, car in ipairs({ cfg.car_a, cfg.car_b }) do
+    for _, car in ipairs(cfg.cars) do
       steps[#steps + 1] = { car = car, view = view }
     end
   end
+  local drivers = {}
+  for _, car in ipairs(cfg.cars) do drivers[tostring(car)] = ac.getDriverName(car) end
   current, stepTime, waitTime = 0, 0, 0
   status = 'director: waiting for the replay to load'
   write({
     type = 'start', config = cfg, replay_frames = sim.replayFrames, replay_frame_ms = frameMs,
     first_frame = firstFrame, last_frame = lastFrame, cars_count = sim.carsCount, desktop_set = desktopSet,
-    drivers = { [tostring(cfg.car_a)] = ac.getDriverName(cfg.car_a), [tostring(cfg.car_b)] = ac.getDriverName(cfg.car_b) },
+    drivers = drivers,
   })
   write({ type = 'app_windows', windows = appWindows() })
 end

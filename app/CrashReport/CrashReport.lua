@@ -38,12 +38,17 @@ local function loadConfig()
     if frame >= 0 then
       cfg.director = {
         frame = frame,
-        car_a = ini:get('DIRECTOR', 'car_a', 0),
-        car_b = ini:get('DIRECTOR', 'car_b', 1),
+        cars = {},
         lead_in_s = ini:get('CAPTURE', 'lead_in_s', 6),
         tail_s = ini:get('CAPTURE', 'tail_s', 4),
         desktop = ini:get('DIRECTOR', 'desktop', -1),
       }
+      -- No default value: CSP returns the comma-separated items as a list of strings.
+      for _, v in ipairs(ini:get('DIRECTOR', 'cars') or {}) do
+        local n = tonumber(v)
+        if n then cfg.director.cars[#cfg.director.cars + 1] = n end
+      end
+      if #cfg.director.cars == 0 then cfg.director = nil end
     end
   end
   if cfg.output_dir == '' then

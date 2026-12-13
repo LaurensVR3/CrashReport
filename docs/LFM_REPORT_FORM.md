@@ -4,6 +4,8 @@ Captured from the maintainer's own view of the form on lowfuelmotorsport.com (mo
 
 Where: reports are filed from https://lowfuelmotorsport.com/myaccount/myraces (the maintainer, 2026-12-13). The desktop tool's "Open My Races" button opens it.
 
+Guideline (AC): https://drive.google.com/file/d/18DJYjeTdA-m0nyrs-yTVDbp9QD4xNTue/view (the maintainer, 2026-12-13). Above the video cards the tool reminds the user to watch every video and check it against this guideline before submitting, with a button that opens it.
+
 The header shows the reports left for the race, for example "Reports left: 3 (0 / 3 used)". That is the per-account allowance and confirms the cap is configurable.
 
 | Field | Required | Type | CrashReport source |

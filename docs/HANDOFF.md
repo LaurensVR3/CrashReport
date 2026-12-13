@@ -26,6 +26,6 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - Pieces (for debugging): `tools/find_incidents.py`, `tools/ac_offline.ps1 -Replay -Incidents -AppOutput`, `tools/make_package.py`.
 
 ## Next
-1. Maintainer: MT7 (desktop tool, by eye; Upload to YouTube once). Stewards' feedback on the T1 video pending. Still open: A19 lap numbering, A21 server number.
+1. Maintainer filed the T1 report with the desktop tool on 2026-12-13 ("all done"; its saved link and Filed tick showed after a restart). Not reported back yet: whether lap (A19), server (A21) and driver names matched LFM; the rest of MT7. Stewards' feedback on the T1 video pending. Still open: A19 lap numbering, A21 server number.
 2. Windows Firewall asked to allow "OBS Browser Page" when the tool started OBS (browser sources in the maintainer's own scenes); left for the maintainer to answer.
 3. Claude Code: polish from MT7 feedback. Reports are filed from LFM's My Races page (https://lowfuelmotorsport.com/myaccount/myraces); the card's "Open My Races" button opens it.

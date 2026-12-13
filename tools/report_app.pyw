@@ -30,6 +30,7 @@ import races  # noqa: E402
 
 YOUTUBE_UPLOAD = "https://www.youtube.com/upload"
 LFM_MY_RACES = "https://lowfuelmotorsport.com/myaccount/myraces"  # where reports are filed (maintainer)
+LFM_AC_GUIDELINE = "https://drive.google.com/file/d/18DJYjeTdA-m0nyrs-yTVDbp9QD4xNTue/view"  # LFM reporting guideline, AC (maintainer)
 SECONDS_PER_INCIDENT, SECONDS_PER_RACE = 110, 60
 URGENT_HOURS = 12
 RED, GREEN, MUTED = "#b00020", "#1b7f3b", "#5f6368"
@@ -398,11 +399,24 @@ class App:
                                     "Assetto Corsa > Miscellaneous).",
                        "window closed": "LFM no longer takes reports for this race."}.get(race.state, ""))
             return
+        self.disclaimer()
         if len(videos) > self.max_reports:
             self.note(f"LFM takes {self.max_reports} reports per race and this race has {len(videos)} incidents: "
                       "file the ones that matter most.", warn=True)
         for n, data in enumerate(videos, start=1):
             self.card(race, data, n, len(videos))
+
+    def disclaimer(self):
+        """The one reminder the maintainer asked for: the user, not the tool, answers for the video."""
+        box = ttk.Frame(self.cards, padding=(10, 8), relief="solid", borderwidth=1)
+        box.pack(fill="x", pady=(0, 12))
+        ttk.Button(box, text="Open the reporting guideline",
+                   command=lambda: webbrowser.open(LFM_AC_GUIDELINE)).pack(side="right", anchor="n", padx=(12, 0))
+        label = ttk.Label(box, text="Always watch each video yourself and make sure it meets LFM's reporting guideline "
+                                    "before you submit a report. CrashReport makes the video; the report is yours.",
+                          style="Warn.TLabel")
+        label.pack(side="left", fill="x", expand=True)
+        label.bind("<Configure>", lambda e: label.configure(wraplength=e.width))
 
     def note(self, text: str, warn: bool = False):
         label = ttk.Label(self.cards, text=text, style="Warn.TLabel" if warn else "Muted.TLabel")

@@ -33,6 +33,12 @@ local function loadConfig()
     local ini = ac.INIConfig.load(path, ac.INIFormat.Extended)
     cfg.output_dir = ini:get('OUTPUT', 'output_dir', '')
     cfg.sample_hz = ini:get('RECORDER', 'sample_hz', 5)
+    cfg.obs = {
+      record = ini:get('OBS', 'record', false),
+      host = ini:get('OBS', 'obs_host', '127.0.0.1'),
+      port = ini:get('OBS', 'obs_port', 4455),
+      password = ini:get('OBS', 'obs_password', ''),
+    }
     -- Spike S1: which incident the director plays in replay mode. frame < 0 means off.
     local frame = ini:get('DIRECTOR', 'frame', -1)
     if frame >= 0 then
@@ -299,6 +305,7 @@ if sim0.isReplayOnlyMode then
   status = 'replay mode, not recording'
   if config.director then
     config.director.output_dir = config.output_dir
+    config.director.obs = config.obs
     director = require('director') -- sibling file, as CSP's own AppShelf app does with require('utils')
     guarded(director.start)(config.director)
   end

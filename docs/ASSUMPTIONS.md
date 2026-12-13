@@ -17,5 +17,6 @@
 | A15 | A replay opens when race.ini has `[REPLAY] ACTIVE=1` and `FILENAME=<file name>` of a file in `Documents\Assetto Corsa\replay`, and acs.exe is started directly | Verified (2026-12-13, sim rig) | Four runs of `tools/ac_offline.ps1 -Replay` opened the LFM race replay; CSP loaded the app in replay-only mode |
 | A16 | Setting `ac.setReplayPosition` every update plays the replay at x1 and AC keeps the focused car and camera | Verified (2026-12-13) | Director log: 666 frames in 10.0 s per step, read-back frame within 1 of the request, focus and camera kept |
 | A17 | The SDK definitions in docs/ref/lua-sdk match the CSP runtime on both PCs | Wrong (2026-12-13) | `sim.currentDesktop` is in the SDK but missing on the sim rig. Re-copy the SDK from the oldest CSP in use, or read optional fields through pcall |
+| A18 | An obs-websocket request's answer means the change is done | Wrong (2026-12-13) | StopRecord and profile switches are answered before they finish; acting on that corrupted the user's OBS profile once (repaired). `obs.lua` confirms each change by polling before the next step |
 | A7 | obs-websocket v5 (OBS 28+) is reachable from Lua | Unverified | Spike S3 |
 | A8 | Autosaved replay covers the full race with all cars | Unverified | Spike S4 |

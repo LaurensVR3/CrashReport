@@ -30,8 +30,9 @@ Claude Code runs this itself with `tools/ac_offline.ps1 -Replay` (spike S1 passe
 **Paste back:** yes/no for each: steering wheel visible and not locked in both cockpit views; names over cars visible; pedals, HUD and standings app visible and legible.
 
 ## MT4: Recording (spike S3)
-1. Start OBS with obs-websocket enabled. Run one incident capture.
-**Paste back:** the video file, and whether the pedal HUD, Realtime app and driver names are visible throughout.
+Claude Code runs the capture itself (`[OBS] record = true`, replay command in `docs/HANDOFF.md`); the video lands in `C:\Development\CrashReport\videos\`.
+1. Watch the newest video.
+**Paste back:** yes/no: pedal HUD, HUD, Realtime app (selected car highlighted) and driver names visible and legible throughout; wheel visible and not locked in every cockpit view; anything that looks wrong. Also: is your own OBS setup (scenes, canvas) as you left it?
 
 ## MT5: Package
 1. Run one full post-race run on a real LFM replay.

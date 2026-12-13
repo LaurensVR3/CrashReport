@@ -49,13 +49,10 @@ Modules (in `app/CrashReport/`):
 5. Done: show the output folder path in the app window.
 
 ## Capture timeline (one incident, x1 speed, total under 180 s)
-1. Standings overview (TAB), about 3 s.
-2. Far chase camera (F1, Chase Camera 2) on the reporter, from a lead-in before the contact to a tail after it.
-3. Far chase camera on the other driver, same window.
-4. Cockpit on the reporter, steering wheel visible, camera not locked, same window.
-5. Cockpit on the other driver, same window.
-6. Optional: free camera from above (F7).
-Third-party incident: repeat 2 to 5 for every directly involved driver, plus the user.
+Every view plays the same window: lead-in before the contact to a tail after it. The report app layout (Realtime standings, HUD, Pedals) and names over cars are on throughout (R5 to R7), so there is no separate TAB view.
+1. For each involved car, reporter first, then every car the reporter touched (from `tools/find_incidents.py`): far chase camera (Chase Camera 2), then cockpit with the steering wheel visible and not locked.
+2. Free camera from straight above the reporter's car (R11, optional but always included).
+Third-party incident (R10): the same, with both directly involved drivers plus the user.
 
 ## Ranking (placeholder weights, tune later)
 Score = damage taken + speed difference at contact + positions lost in the next 20 s. Ties go to the earlier contact. Contacts within 3 s of each other count as one incident.

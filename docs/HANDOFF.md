@@ -24,7 +24,8 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - Offline AI log for tests: `Z:\CrashReport-recordings\offline-ai\` (Pau, 11 AI).
 
 ## Next
-- Spike S1 PASSED on the rig (2026-12-13). Latest run 20261213_173325: all four cars of the T1 crash (0, 10, 4, 12), chase then cockpit, 1920x1080 window, report layout on AC desktop 4 written by the script (D18), names over cars on. User's config files restored (hash-checked). Rig SDK mismatch: A17.
-1. Maintainer: MT3 by eye (wheel visible and not locked in cockpit views; apps legible). Say whether the name tags are big enough (they look small).
-2. Claude Code: larger name tags (`ui.onDriverNameTag` tweaks, verify on the rig), then spike S3 (OBS recording, game capture of the AC window: the window is not kept on top), then the package (M3). The director should take cars and frame from `tools/find_incidents.py` instead of `[DIRECTOR]`.
+- Spikes S1 and S3 PASSED on the rig (2026-12-13). The app opens the replay, shows each involved car (chase, then cockpit, car by car; reporter first), then a top-down view over the reporter, and OBS records it: `C:\Development\CrashReport\videos\2026-12-13 17-51-29.mp4` (1920x1080 60 fps, 90.9 s, T1 crash, cars 0, 10, 4, 12). The maintainer confirmed the wheel is visible and liked the top view.
+- OBS (D19, A18): runs in its own CrashReport profile and scene collection. Two earlier runs changed the maintainer's own OBS profile and scene positions; repaired and checked (see S3). Ask the maintainer to confirm their OBS looks right.
+1. Maintainer: watch the video (MT4); say if name tags or apps should be bigger.
+2. Claude Code next: the director takes frame and cars from `tools/find_incidents.py` output (one video per incident) instead of `[DIRECTOR]`; then the package (M3: report.md/json per incident, validator); larger name tags if wanted (`ui.onDriverNameTag` tweaks).
 - Replay command: `powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay "$env:USERPROFILE\Documents\Assetto Corsa\replay\temp\AC_121226-175516_R_ks_mazda_mx5_cup_vhe_interlagos_acf_gp_lfm.acreplay" -AcDir D:\SteamLibrary\steamapps\common\assettocorsa -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 100 -ShotEvery 3`

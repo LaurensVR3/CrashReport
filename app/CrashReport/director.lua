@@ -1,6 +1,6 @@
 -- Director (spike S1): in replay mode, play one incident through the LFM views at x1 speed:
--- chase camera 2 on every involved car (reporter first), then the cockpit of each (rules R8, R9, R10, R14),
--- then one view from straight above all involved cars (optional view R11; the script holds the camera).
+-- car by car (reporter first): chase camera 2, then cockpit (rules R8, R9, R10, R14); then one view from
+-- straight above the reporter's car (optional view R11; the script holds the camera). Order chosen by the maintainer.
 -- It only moves the replay position, the focused car and the camera; it never sends inputs.
 -- API calls checked against docs/ref/lua-sdk/ac_apps/lib.lua (CSP 0.2.11).
 -- Writes what it asked for and what AC reports back to <output_dir>\director\<time>.jsonl.
@@ -17,6 +17,7 @@ local VIEWS = {
 local file, steps, current, stepTime, waitTime, status
 local frameMs, firstFrame, lastFrame
 local carsInView, topCam, topHeight
+local recordCfg, obs, rec, recWait, prepared -- rec: nil (off), starting, on, failed, stopping, stopped
 local TOP_FOV = 50 -- vertical, degrees
 
 -- Some fields in the SDK definitions are missing from the CSP build on the sim rig ('struct state_sim
@@ -41,19 +42,15 @@ local function write(line)
   file:flush()
 end
 
--- Top view: camera above the middle of the involved cars, looking down, reporter's heading up the screen,
--- high enough that every involved car is in the frame (vertical FOV, plus about 8 m of margin).
+-- Top view: camera above the reporter's car, looking down, its heading up the screen, high enough that
+-- the other involved cars within 30 m are in the frame too (vertical FOV, plus about 8 m of margin).
 local function placeTopCamera(dt)
-  local n, cx, cy, cz = 0, 0, 0, 0
-  for _, i in ipairs(carsInView) do
-    local p = ac.getCar(i).position
-    n, cx, cy, cz = n + 1, cx + p.x, cy + p.y, cz + p.z
-  end
-  cx, cy, cz = cx / n, cy / n, cz / n
+  local me = ac.getCar(carsInView[1]).position
+  local cx, cy, cz = me.x, me.y, me.z
   local r = 0
   for _, i in ipairs(carsInView) do
     local p = ac.getCar(i).position
-    r = math.max(r, math.sqrt((p.x - cx) ^ 2 + (p.z - cz) ^ 2))
+    r = math.max(r, math.min(30, math.sqrt((p.x - cx) ^ 2 + (p.z - cz) ^ 2)))
   end
   local target = math.min(120, math.max(20, (r + 8) / math.tan(math.rad(TOP_FOV / 2))))
   topHeight = topHeight and topHeight + (target - topHeight) * math.min(1, dt * 2) or target
@@ -101,36 +98,96 @@ function M.start(cfg)
   firstFrame = math.max(0, cfg.frame - lead)
   lastFrame = math.min(sim.replayFrames - 1, cfg.frame + tail)
   steps = {}
-  for _, view in ipairs(VIEWS) do
-    for _, car in ipairs(cfg.cars) do
+  for _, car in ipairs(cfg.cars) do
+    for _, view in ipairs(VIEWS) do
       steps[#steps + 1] = { car = car, view = view }
     end
   end
   carsInView = cfg.cars
+  if cfg.obs and cfg.obs.record then
+    recordCfg = { host = cfg.obs.host, port = cfg.obs.port, password = cfg.obs.password, directory = cfg.output_dir .. '\\videos' }
+    io.createDir(recordCfg.directory)
+  end
   steps[#steps + 1] = { car = cfg.cars[1], view = { name = 'top', top = true } }
   local drivers = {}
   for _, car in ipairs(cfg.cars) do drivers[tostring(car)] = ac.getDriverName(car) end
   current, stepTime, waitTime = 0, 0, 0
   status = 'director: waiting for the replay to load'
   write({
-    type = 'start', config = cfg, replay_frames = sim.replayFrames, replay_frame_ms = frameMs,
+    type = 'start', -- not cfg itself: it holds the OBS password
+    config = { frame = cfg.frame, cars = cfg.cars, lead_in_s = cfg.lead_in_s, tail_s = cfg.tail_s, desktop = cfg.desktop, record = recordCfg ~= nil }, replay_frames = sim.replayFrames, replay_frame_ms = frameMs,
     first_frame = firstFrame, last_frame = lastFrame, cars_count = sim.carsCount, desktop_set = desktopSet,
     drivers = drivers,
   })
   write({ type = 'app_windows', windows = appWindows() })
 end
 
+local function finish()
+  write({ type = 'done' })
+  file:close()
+  file = nil
+  status = 'director: done'
+  if obs then obs.close() end
+end
+
+local function startRecording()
+  rec, recWait = 'starting', 0
+  obs = require('obs')
+  obs.connect(recordCfg.host, recordCfg.port, recordCfg.password)
+  obs.startRecording({ name = 'CrashReport', directory = recordCfg.directory }, function(ok, err, video)
+    if rec ~= 'starting' then -- answered after the timeout: never leave OBS recording
+      if ok then obs.stopRecording(function() end) else obs.restore(function() end) end
+      return
+    end
+    write({ type = 'recording_started', ok = ok, error = err, obs_video = video })
+    if ok then rec, recWait = 'on', 0 else rec = 'failed'; obs.restore(function() end) end
+  end)
+end
+
 function M.update(dt)
-  if current and steps and current > #steps then
+  if not steps then return end
+
+  if current > #steps then
     ac.setReplayPosition(lastFrame, 0) -- hold the last frame instead of letting the replay play on
+    if not file then return end
+    if rec == 'on' then
+      rec = 'stopping'
+      status = 'director: stopping the recording'
+      obs.stopRecording(function(ok, err, outputPath)
+        write({ type = 'recording_stopped', ok = ok, error = err, output_path = outputPath })
+        rec = 'stopped'
+        finish()
+      end)
+    elseif rec ~= 'stopping' and rec ~= 'stopped' then
+      finish()
+    end
     return
   end
   if not file then return end
+
   if current == 0 then
     waitTime = waitTime + dt
     if waitTime < WAIT_BEFORE_START_S then return end
+    if not prepared then -- first view and first frame in place before recording starts
+      prepared = true
+      applyView(steps[1])
+      if recordCfg then startRecording() end
+    end
+    ac.setReplayPosition(firstFrame, 0)
+    if rec == 'starting' then
+      recWait = recWait + dt
+      status = 'director: starting the OBS recording'
+      if obs.state == 'failed' or recWait > 20 then
+        rec = 'failed'
+        write({ type = 'recording_started', ok = false, error = obs.error or 'no answer from OBS within 20 s' })
+      end
+      return
+    end
+    if rec == 'on' and recWait < 1 then -- one second of the first frame before playing
+      recWait = recWait + dt
+      return
+    end
     current, stepTime = 1, 0
-    applyView(steps[1])
     write({ type = 'step', step = 1, car = steps[1].car, view = steps[1].view.name })
   end
 
@@ -141,7 +198,8 @@ function M.update(dt)
   local frame = math.min(math.floor(pos), lastFrame)
   ac.setReplayPosition(frame, pos - math.floor(pos))
   if step.view.top and topCam then placeTopCamera(dt) end
-  status = string.format('director: step %d/%d, car %d %s, frame %d', current, #steps, step.car, step.view.name, frame)
+  status = string.format('director: step %d/%d, car %d %s, frame %d%s', current, #steps, step.car, step.view.name, frame,
+    rec == 'on' and ', recording' or '')
 
   -- Read back once settled; if AC did not take the view, ask again once and say so.
   if not step.checked and stepTime >= 0.5 then
@@ -163,12 +221,9 @@ function M.update(dt)
     if current <= #steps then
       applyView(steps[current])
       write({ type = 'step', step = current, car = steps[current].car, view = steps[current].view.name })
-    else
-      if topCam then topCam:dispose(); topCam = nil end
-      write({ type = 'done' })
-      file:close()
-      file = nil
-      status = 'director: done'
+    elseif topCam then
+      topCam:dispose()
+      topCam = nil
     end
   end
 end

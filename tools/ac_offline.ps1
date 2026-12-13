@@ -20,8 +20,9 @@
 # desktop (DESK_3) with the apps LFM requires, enlarged: Realtime (standings), Essentials (HUD), Pedals.
 # The director switches to it (settings.ini [DIRECTOR] desktop = 3).
 # replay's -Track, -Layout and -Car. The file is copied into Documents\Assetto Corsa\replay if it is
-# not there yet (the original stays). The app's director (settings.ini [DIRECTOR]) then plays it.
-#   powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay <path> -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 120 -ShotEvery 3
+# not there yet (the original stays). With -Incidents, the file is put where the app's director looks for it
+# (<output_dir>\director\incidents.json, removed afterwards) and the director plays every incident in it.
+#   powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay <path> -Incidents <incidents.json> -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 600 -ShotEvery 10
 #
 # Output: <OutRoot>\<timestamp>\ with shot_*.png, custom_shaders_patch.log, log.txt, run.txt.
 param(
@@ -34,6 +35,7 @@ param(
   [string] $Layout = 'club_circuit',
   [string] $Car = 'ks_mazda_mx5_cup',
   [string] $Replay = '',               # .acreplay to open instead of a session (D16)
+  [string] $Incidents = '',            # incidents.json from tools/find_incidents.py for that race: the director plays each one
   [string] $AcDir = 'C:\Program Files (x86)\Steam\steamapps\common\assettocorsa',
   [string] $OutRoot = 'C:\Development\CrashReport\runs'
 )
@@ -54,6 +56,12 @@ $replayName = ''
 if ($Replay) {
   if ($DriveAt -gt 0) { throw 'No drive click in replay mode.' }
   if (-not (Test-Path $Replay)) { throw "Replay not found: $Replay" }
+  if ($Incidents) {
+    if (-not (Test-Path $Incidents)) { throw "Incidents file not found: $Incidents" }
+    $inc = Get-Content $Incidents -Raw | ConvertFrom-Json
+    if ($inc.track_id -ne $Track) { throw "Incidents are from track $($inc.track_id), not $Track" }
+    if (@($inc.incidents).Count -eq 0) { throw "No incidents in $Incidents" }
+  }
   $replayDir = Join-Path $docs 'replay'
   $replayName = Split-Path $Replay -Leaf   # TODO(verify): race.ini [REPLAY] FILENAME as a bare name in the replay folder
   $dest = Join-Path $replayDir $replayName
@@ -278,6 +286,7 @@ $reportApps = [ordered]@{
 }
 
 # --- run ------------------------------------------------------------------------
+$directorIncidents = 'C:\Development\CrashReport\director\incidents.json'  # where director.lua looks (output_dir in settings.ini)
 $viewFiles = @()
 if ($replayName) { $viewFiles = @('video.ini', 'gameplay.ini', 'acos.ini' | ForEach-Object { Join-Path $docs "cfg\$_" }) }
 $started = Get-Date
@@ -285,6 +294,7 @@ $exitedBy = 'not started'
 $driveNote = if ($DriveAt -gt 0) { 'drive click not reached' } else { 'no drive click asked' }
 try {
   foreach ($f in $viewFiles) { if (-not (Test-Path "$f.crashreport-backup")) { Copy-Item $f "$f.crashreport-backup" } }
+  if ($Incidents) { New-Item -ItemType Directory -Force (Split-Path $directorIncidents) | Out-Null; Copy-Item $Incidents $directorIncidents -Force }
   if ($replayName) {
     Set-IniValue $viewFiles[0] 'ASSETTOCORSA' 'HIDE_STEER' '0'               # R9: wheel visible
     Set-IniValue $viewFiles[0] 'ASSETTOCORSA' 'LOCK_STEER' '0'               # R9: wheel not locked
@@ -346,6 +356,7 @@ try {
   }
 } finally {
   Copy-Item $backup $raceIni -Force; Remove-Item $backup
+  if ($Incidents -and (Test-Path $directorIncidents)) { Remove-Item $directorIncidents }
   foreach ($f in $viewFiles) {
     if (Test-Path "$f.crashreport-backup") { Copy-Item "$f.crashreport-backup" $f -Force; Remove-Item "$f.crashreport-backup" }
   }

@@ -39,23 +39,12 @@ local function loadConfig()
       port = ini:get('OBS', 'obs_port', 4455),
       password = ini:get('OBS', 'obs_password', ''),
     }
-    -- Spike S1: which incident the director plays in replay mode. frame < 0 means off.
-    local frame = ini:get('DIRECTOR', 'frame', -1)
-    if frame >= 0 then
-      cfg.director = {
-        frame = frame,
-        cars = {},
-        lead_in_s = ini:get('CAPTURE', 'lead_in_s', 6),
-        tail_s = ini:get('CAPTURE', 'tail_s', 4),
-        desktop = ini:get('DIRECTOR', 'desktop', -1),
-      }
-      -- No default value: CSP returns the comma-separated items as a list of strings.
-      for _, v in ipairs(ini:get('DIRECTOR', 'cars') or {}) do
-        local n = tonumber(v)
-        if n then cfg.director.cars[#cfg.director.cars + 1] = n end
-      end
-      if #cfg.director.cars == 0 then cfg.director = nil end
-    end
+    -- Replay mode: the director plays the incidents in <output_dir>\director\incidents.json (D20).
+    cfg.director = {
+      lead_in_s = ini:get('CAPTURE', 'lead_in_s', 6),
+      tail_s = ini:get('CAPTURE', 'tail_s', 4),
+      desktop = ini:get('DIRECTOR', 'desktop', -1),
+    }
   end
   if cfg.output_dir == '' then
     cfg.output_dir = ac.getFolder(ac.FolderID.Documents) .. '\\CrashReport'

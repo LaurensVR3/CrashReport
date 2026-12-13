@@ -1,4 +1,5 @@
--- Director (spike S1): in replay mode, play one incident through the LFM views at x1 speed:
+-- Director (spike S1): in replay mode, play each incident in <output_dir>\director\incidents.json
+-- (written by tools/find_incidents.py for this race; D20) through the LFM views at x1 speed:
 -- car by car (reporter first): chase camera 2, then cockpit (rules R8, R9, R10, R14); then one view from
 -- straight above the reporter's car (optional view R11; the script holds the camera). Order chosen by the maintainer.
 -- It only moves the replay position, the focused car and the camera; it never sends inputs.
@@ -18,6 +19,7 @@ local file, steps, current, stepTime, waitTime, status
 local frameMs, firstFrame, lastFrame
 local carsInView, topCam, topHeight
 local recordCfg, obs, rec, recWait, prepared -- rec: nil (off), starting, on, failed, stopping, stopped
+local incidents, incidentIndex, startCfg
 local TOP_FOV = 50 -- vertical, degrees
 
 -- Some fields in the SDK definitions are missing from the CSP build on the sim rig ('struct state_sim
@@ -83,46 +85,70 @@ local function appWindows()
   return list
 end
 
--- cfg: output_dir, frame (incident frame in this replay), cars (0-based indexes, reporter first), lead_in_s, tail_s,
--- desktop (AC app desktop 0 to 3 with the report layout, -1 = keep the current one)
-function M.start(cfg)
+-- One incident: its replay frame, and the cars to show (the player first, then the others).
+local function beginIncident(n)
   local sim = ac.getSim()
-  local desktopSet = nil
-  if cfg.desktop >= 0 then desktopSet = ac.setCurrentDesktop(cfg.desktop) end
-  local dir = cfg.output_dir .. '\\director'
-  io.createDir(dir)
-  local path = dir .. '\\' .. os.date('%Y%m%d-%H%M%S') .. '.jsonl'
-  file = assert(io.open(path, 'w'))
-  frameMs = sim.replayFrameMs
-  local lead, tail = math.floor(cfg.lead_in_s * 1000 / frameMs), math.floor(cfg.tail_s * 1000 / frameMs)
-  firstFrame = math.max(0, cfg.frame - lead)
-  lastFrame = math.min(sim.replayFrames - 1, cfg.frame + tail)
+  local inc = incidents.incidents[n]
+  incidentIndex = n
+  local cars = { incidents.player_car_index }
+  for _, o in ipairs(inc.other_cars) do cars[#cars + 1] = o.car_index end
+  local lead, tail = math.floor(startCfg.lead_in_s * 1000 / frameMs), math.floor(startCfg.tail_s * 1000 / frameMs)
+  firstFrame = math.max(0, inc.replay_frame - lead)
+  lastFrame = math.min(sim.replayFrames - 1, inc.replay_frame + tail)
   steps = {}
-  for _, car in ipairs(cfg.cars) do
+  for _, car in ipairs(cars) do
     for _, view in ipairs(VIEWS) do
       steps[#steps + 1] = { car = car, view = view }
     end
   end
-  carsInView = cfg.cars
+  steps[#steps + 1] = { car = cars[1], view = { name = 'top', top = true } }
+  carsInView = cars
+  current, stepTime, prepared, rec, recWait, topHeight = 0, 0, false, nil, 0, nil
+  local drivers = {}
+  for _, car in ipairs(cars) do drivers[tostring(car)] = ac.getDriverName(car) end
+  write({
+    type = 'incident', incident = n, of = #incidents.incidents, replay_frame = inc.replay_frame, lap = inc.lap,
+    cars = cars, drivers = drivers, first_frame = firstFrame, last_frame = lastFrame,
+  })
+end
+
+-- cfg: output_dir, lead_in_s, tail_s, desktop (AC app desktop 0 to 3 with the report layout, -1 = keep the
+-- current one), obs (settings.ini [OBS]).
+function M.start(cfg)
+  local sim = ac.getSim()
+  local dir = cfg.output_dir .. '\\director'
+  io.createDir(dir)
+  local loaded = JSON.parse(io.load(dir .. '\\incidents.json', 'null'))
+  if type(loaded) ~= 'table' or type(loaded.incidents) ~= 'table' or #loaded.incidents == 0 then
+    status = 'director: no incidents.json, just the replay'
+    return
+  end
+  incidents, startCfg = loaded, cfg
+  local desktopSet = nil
+  if cfg.desktop >= 0 then desktopSet = ac.setCurrentDesktop(cfg.desktop) end
+  file = assert(io.open(dir .. '\\' .. os.date('%Y%m%d-%H%M%S') .. '.jsonl', 'w'))
+  frameMs = sim.replayFrameMs
   if cfg.obs and cfg.obs.record then
     recordCfg = { host = cfg.obs.host, port = cfg.obs.port, password = cfg.obs.password, directory = cfg.output_dir .. '\\videos' }
     io.createDir(recordCfg.directory)
   end
-  steps[#steps + 1] = { car = cfg.cars[1], view = { name = 'top', top = true } }
-  local drivers = {}
-  for _, car in ipairs(cfg.cars) do drivers[tostring(car)] = ac.getDriverName(car) end
-  current, stepTime, waitTime = 0, 0, 0
+  waitTime = 0
   status = 'director: waiting for the replay to load'
   write({
     type = 'start', -- not cfg itself: it holds the OBS password
-    config = { frame = cfg.frame, cars = cfg.cars, lead_in_s = cfg.lead_in_s, tail_s = cfg.tail_s, desktop = cfg.desktop, record = recordCfg ~= nil }, replay_frames = sim.replayFrames, replay_frame_ms = frameMs,
-    first_frame = firstFrame, last_frame = lastFrame, cars_count = sim.carsCount, desktop_set = desktopSet,
-    drivers = drivers,
+    config = { lead_in_s = cfg.lead_in_s, tail_s = cfg.tail_s, desktop = cfg.desktop, record = recordCfg ~= nil },
+    incidents_log = loaded.log, track_id = loaded.track_id, replay_track_id = ac.getTrackID(),
+    replay_frames = sim.replayFrames, replay_frame_ms = frameMs, cars_count = sim.carsCount, desktop_set = desktopSet,
   })
   write({ type = 'app_windows', windows = appWindows() })
+  beginIncident(1)
 end
 
 local function finish()
+  if incidentIndex < #incidents.incidents then
+    beginIncident(incidentIndex + 1)
+    return
+  end
   write({ type = 'done' })
   file:close()
   file = nil
@@ -132,8 +158,10 @@ end
 
 local function startRecording()
   rec, recWait = 'starting', 0
-  obs = require('obs')
-  obs.connect(recordCfg.host, recordCfg.port, recordCfg.password)
+  if not obs then -- one connection for all incidents
+    obs = require('obs')
+    obs.connect(recordCfg.host, recordCfg.port, recordCfg.password)
+  end
   obs.startRecording({ name = 'CrashReport', directory = recordCfg.directory }, function(ok, err, video)
     if rec ~= 'starting' then -- answered after the timeout: never leave OBS recording
       if ok then obs.stopRecording(function() end) else obs.restore(function() end) end
@@ -198,7 +226,8 @@ function M.update(dt)
   local frame = math.min(math.floor(pos), lastFrame)
   ac.setReplayPosition(frame, pos - math.floor(pos))
   if step.view.top and topCam then placeTopCamera(dt) end
-  status = string.format('director: step %d/%d, car %d %s, frame %d%s', current, #steps, step.car, step.view.name, frame,
+  status = string.format('director: incident %d/%d, step %d/%d, car %d %s, frame %d%s', incidentIndex, #incidents.incidents,
+    current, #steps, step.car, step.view.name, frame,
     rec == 'on' and ', recording' or '')
 
   -- Read back once settled; if AC did not take the view, ask again once and say so.

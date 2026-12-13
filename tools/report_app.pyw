@@ -1,6 +1,6 @@
 """CrashReport desktop tool (D26): one window to make LFM report videos and file them.
 
-Started from the desktop icon (tools/make_shortcut.ps1). Lists the races in the app's race logs; one button
+Started from the desktop icon (tools/setup.ps1). Lists the races in the app's race logs; one button
 records every race that still needs videos (OBS is started and configured if needed, D27; AC plays the
 replay with the report view, D18); then a card per video walks through filing it: upload to YouTube
 (assisted, D28), the facts LFM's form asks for, and a "filed" tick. It never picks the opponent, turn,

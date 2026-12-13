@@ -242,7 +242,8 @@ def record_race(race: Race, out: Path, ac_dir: Path, lfm_plus: bool, on_progress
     cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(TOOLS / "ac_offline.ps1"),
            "-Replay", str(race.replay), "-Incidents", str(race.incidents_file), "-AcDir", str(ac_dir),
            "-Track", race.header["track_id"], "-Layout", race.header["track_layout"], "-Car", car,
-           "-Seconds", str(60 + 150 * len(race.incidents)), "-ShotEvery", "0", "-AppOutput", str(out)]
+           "-Seconds", str(60 + 150 * len(race.incidents)), "-ShotEvery", "0", "-AppOutput", str(out),
+           "-OutRoot", str(out / "runs")]
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
                             creationflags=subprocess.CREATE_NO_WINDOW)
     run = None

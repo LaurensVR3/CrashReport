@@ -1,0 +1,45 @@
+name: Something went wrong
+description: A recording failed, a video is wrong, the window shows an error, or setup didn't work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! Please **don't post other drivers' names, race logs or your OBS password** here: blur or cut them from screenshots and files.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what happened instead. A screenshot of the CrashReport window helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: Where?
+      options:
+        - Setup (tools\setup.ps1)
+        - In game (the race log)
+        - Making the videos (AC / OBS)
+        - The video itself
+        - Uploading or filing on LFM
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Windows, CSP, OBS, Python, and the CrashReport download date or commit.
+      placeholder: Windows 11, CSP 0.2.11, OBS 33.0, Python 3.13, downloaded 2026-12-14
+  - type: dropdown
+    id: lfmplus
+    attributes:
+      label: LFM+?
+      options: ["No", "Yes"]
+  - type: textarea
+    id: log
+    attributes:
+      label: Director log (for a failed recording)
+      description: The newest .jsonl file in Documents\CrashReport\director\ (or your output_dir). Replace drivers' names before pasting.
+      render: text

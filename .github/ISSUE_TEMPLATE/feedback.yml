@@ -1,0 +1,20 @@
+name: Feedback or idea
+description: Something unclear or slow, a feature you miss, a video LFM rejected, or "it worked for me".
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        All feedback helps, including "it just worked". Please **don't post other drivers' names** here.
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback
+      description: What worked, what didn't, what you had to do by hand that the tool could do for you.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your setup (optional)
+      description: Windows, CSP, OBS and Python versions; LFM+ or not; which tracks and cars you race.

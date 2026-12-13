@@ -25,6 +25,8 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - Desktop tool (M4, D26 to D29): the CrashReport icon on the desktop (icon drawn by `tools/icon.py`) opens one window (`tools/report_app.pyw`). It lists the races (from the race logs, 72 h window because settings.ini has `lfm_plus = true`), makes the videos of every race that needs them with one button (starts OBS in the tray if it is closed and closes it again; uses an open OBS and leaves it open), with progress and time left. Each video card is a checklist in LFM's form order: 1 Upload (YouTube, link field), 2 Report (copy buttons), 3 Done (Filed tick); link and tick are saved in the report data. Logic in `tools/races.py` and `tools/obs_control.py`. Tested on the rig 2026-12-13 by Claude Code, both with OBS closed and open: video made, the user's OBS and AC configs unchanged.
 - Pieces (for debugging): `tools/find_incidents.py`, `tools/ac_offline.ps1 -Replay -Incidents -AppOutput`, `tools/make_package.py`.
 
+- Published on GitHub (D30): README with screenshots (made-up drivers), disclaimer, issue templates; `tools/setup.ps1` for new users.
+
 ## Next
 1. Maintainer filed the T1 report with the desktop tool on 2026-12-13: lap, server and driver names were right (MT5 pass, A19 and A21 verified). Open: stewards' feedback on the video; MT7 feedback on the tool from real use after the next races.
 2. Windows Firewall asked to allow "OBS Browser Page" when the tool started OBS (browser sources in the maintainer's own scenes); left for the maintainer to answer.

@@ -18,8 +18,8 @@
 | A16 | Setting `ac.setReplayPosition` every update plays the replay at x1 and AC keeps the focused car and camera | Verified (2026-12-13) | Director log: 666 frames in 10.0 s per step, read-back frame within 1 of the request, focus and camera kept |
 | A17 | The SDK definitions in docs/ref/lua-sdk match the CSP runtime on both PCs | Wrong (2026-12-13) | `sim.currentDesktop` is in the SDK but missing on the sim rig. Re-copy the SDK from the oldest CSP in use, or read optional fields through pcall |
 | A18 | An obs-websocket request's answer means the change is done | Wrong (2026-12-13) | StopRecord and profile switches are answered before they finish; acting on that corrupted the user's OBS profile once (repaired). `obs.lua` confirms each change by polling before the next step |
-| A19 | LFM's form counts laps from 1 (lap 1 = the first lap); the log's `lap_count` counts completed laps, so report lap = lap_count + 1 | Unverified | Maintainer: check against the T1 crash (lap 1) when filing |
+| A19 | LFM's form counts laps from 1 (lap 1 = the first lap); the log's `lap_count` counts completed laps, so report lap = lap_count + 1 | Verified (2026-12-13) | Maintainer filed the T1 report: lap 1 was correct |
 | A20 | The stock Realtime app counts as "selected car highlighted" (R7) | Accepted by the maintainer (2026-12-13) | In replay it keeps highlighting the player (#7) while the camera is on #11 (OBS shots); the maintainer judged the stock app fine. SubStanding Extended stays the fallback |
-| A21 | The last part of the LFM server name (`346028|1`) is the race's server number LFM shows (race id, then split) | Unverified | Maintainer: compare with the race page when filing |
+| A21 | The last part of the LFM server name (`346028|1`) is the race's server number LFM shows (race id, then split) | Verified (2026-12-13) | Maintainer filed the T1 report: 346028-1 was correct |
 | A7 | obs-websocket v5 (OBS 28+) is reachable from Lua | Verified (2026-12-13, S3) | Spike S3 |
 | A8 | Autosaved replay covers the full race with all cars | Unverified | Spike S4 |

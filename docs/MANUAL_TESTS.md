@@ -40,6 +40,8 @@ Claude Code builds it (`tools/make_package.py`, see `docs/HANDOFF.md`); the firs
 1. File the report (or open the form) for that race with the video and the lines `make_package.py` printed.
 **Paste back:** is the file name right as an upload title (server number as LFM shows it?), is the lap number the one LFM's form expects (A19), and do the names match the opponent dropdown exactly.
 
+**Result (2026-12-13): PASS.** The maintainer filed the T1 report with the desktop tool: lap 1 correct, server 346028-1 correct, driver names match LFM's dropdown.
+
 ## MT7: Desktop tool
 After one or more LFM races on the rig: double-click the CrashReport icon on the desktop (OBS may be open or closed).
 1. Press "Make report videos" and leave the PC alone until it says done.

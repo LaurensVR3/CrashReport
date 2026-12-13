@@ -25,7 +25,7 @@ Claude Code can run AC offline itself with `tools/ac_offline.ps1` (D15): offline
 
 ## MT3: Replay control (spike S1)
 Claude Code runs this itself with `tools/ac_offline.ps1 -Replay` (spike S1 passed). What stays manual is judging by eye:
-1. With `[DIRECTOR]` set in settings.ini, run the replay command from `docs/HANDOFF.md` and do not use the PC while it runs (AC must stay in front).
+1. Run the replay command from `docs/HANDOFF.md` (with `-Incidents`) and do not use the PC while it runs (AC must stay in front).
 2. Watch the four views.
 **Paste back:** yes/no for each: steering wheel visible and not locked in both cockpit views; names over cars visible; pedals, HUD and standings app visible and legible.
 
@@ -35,9 +35,9 @@ Claude Code runs the capture itself (`[OBS] record = true`, replay command in `d
 **Paste back:** yes/no: pedal HUD, HUD, Realtime app (selected car highlighted) and driver names visible and legible throughout; wheel visible and not locked in every cockpit view; anything that looks wrong. Also: is your own OBS setup (scenes, canvas) as you left it?
 
 ## MT5: Package
-1. Run one full post-race run on a real LFM replay.
-2. Run `python3 tools/validate_package.py <package_dir>`.
-**Paste back:** validator output and the folder listing.
+Claude Code builds it (`tools/make_package.py`, see `docs/HANDOFF.md`); the first one is the T1 crash package in `C:\Development\CrashReport\2026-12-12_vhe_interlagos_race\` on the sim rig.
+1. Open `report.md` next to LFM's report form for that race.
+**Paste back:** does every field map onto the form (Lap number right? the opponent names exactly as in the dropdown?), and is anything missing or wrong.
 
 ## MT6: Rules acceptance
 Compare the first real package against LFM's example report video. List any rule from `docs/LFM_RULES.md` that is not met.

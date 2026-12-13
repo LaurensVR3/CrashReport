@@ -1,6 +1,6 @@
 import json
 import shutil
-import subprocess
+import struct
 import sys
 import tempfile
 import unittest
@@ -8,8 +8,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import validate_package  # noqa: E402
-
-HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 
 
 def good_report():
@@ -31,14 +29,19 @@ def good_report():
     }
 
 
-def make_video(path: Path, seconds: int):
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi",
-         "-i", f"color=c=black:s=64x64:d={seconds}", "-pix_fmt", "yuv420p", str(path)],
-        check=True)
+def box(kind: bytes, body: bytes) -> bytes:
+    return struct.pack(">I4s", 8 + len(body), kind) + body
 
 
-@unittest.skipUnless(HAS_FFMPEG, "ffmpeg/ffprobe not installed")
+def make_video(path: Path, seconds: int, version: int = 0):
+    """An MP4 with only the boxes the validator reads: ftyp, mdat, moov/mvhd (timescale 1000)."""
+    if version == 0:
+        mvhd = bytes([0, 0, 0, 0]) + struct.pack(">IIII", 0, 0, 1000, seconds * 1000) + bytes(80)
+    else:
+        mvhd = bytes([1, 0, 0, 0]) + struct.pack(">QQIQ", 0, 0, 1000, seconds * 1000) + bytes(80)
+    path.write_bytes(box(b"ftyp", b"isom" + bytes(4)) + box(b"mdat", bytes(64)) + box(b"moov", box(b"mvhd", mvhd)))
+
+
 class ValidatePackageTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -79,10 +82,41 @@ class ValidatePackageTests(unittest.TestCase):
 
     def test_standings_must_be_first(self):
         report = good_report()
-        report["video"]["perspectives"].reverse()
+        persp = report["video"]["perspectives"]
+        persp[0]["start_s"], persp[0]["end_s"] = 43, 46
         self.write_package(report)
         problems = validate_package.validate(self.tmp)
         self.assertTrue(any(p.startswith("R5") for p in problems))
+
+    def test_standings_whole_video(self):
+        report = good_report()
+        report["video"]["perspectives"][0]["end_s"] = 43
+        self.write_package(report)
+        self.assertEqual(validate_package.validate(self.tmp), [])
+
+    def test_others_involved_without_reported(self):
+        report = good_report()
+        report["incident"]["drivers"][1]["role"] = "involved"
+        self.write_package(report)
+        self.assertEqual(validate_package.validate(self.tmp), [])
+
+    def test_reporter_alone(self):
+        report = good_report()
+        report["incident"]["drivers"] = report["incident"]["drivers"][:1]
+        self.write_package(report)
+        problems = validate_package.validate(self.tmp)
+        self.assertTrue(any(p.startswith("R8") for p in problems))
+
+    def test_mp4_duration_64bit_header(self):
+        make_video(self.tmp / "v.mp4", 95, version=1)
+        self.assertAlmostEqual(validate_package.mp4_duration(self.tmp / "v.mp4"), 95.0)
+
+    def test_unfinished_mp4(self):
+        (self.tmp / "incident.mp4").write_bytes(box(b"ftyp", b"isom" + bytes(4)) + box(b"mdat", bytes(64)))
+        (self.tmp / "report.md").write_text("Report", encoding="utf-8")
+        (self.tmp / "report.json").write_text(json.dumps(good_report()), encoding="utf-8")
+        problems = validate_package.validate(self.tmp)
+        self.assertTrue(any(p.startswith("R13") for p in problems))
 
 
 if __name__ == "__main__":

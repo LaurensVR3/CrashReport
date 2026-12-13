@@ -18,14 +18,15 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 `git config --global --add safe.directory '%(prefix)///Synology/home/Laurens/Development/CrashReport'`
 
 ## Now (2026-12-13, sim rig)
-- M0 recorder works online. Logs of four LFM sessions (Interlagos, 2026-12-12, 24 and 18 cars) plus one practice, and the four Dec 12 replays, are in `Z:\CrashReport-recordings\lfm-2026-12\`. No logs exist for the LFM races of Dec 10 and Dec 11 19:32/19:55 (replays only).
-- Spike S2 recorded as FAIL for the callback online: `ac.onCarCollision` never names the other car online, misses remote car-to-car contacts and calls the player's car-to-car hits "track". Remote damage and positions are synced, so contacts are found from samples (damage jump plus a car within a few metres). SPEC and A6 updated. M0 is done.
-- The player's one logged car-to-car incident, race 17:31, lap 1, 163.9 to 167.5 s (#11, then #4 and #13), is the turn-1 crash the maintainer remembers: the first ground-truth incident for M1 tests. They are not sure about other incidents.
-- Offline AI log for tests: `Z:\CrashReport-recordings\offline-ai\` (Pau, 11 AI).
+- M0 done. Logs of the 2026-12-12 LFM sessions and their replays are in `Z:\CrashReport-recordings\lfm-2026-12\` (never commit them: real driver names). Online, contacts come from samples (S2).
+- S1 and S3 PASSED: in replay mode the app plays each incident (every involved car chase then cockpit, reporter first, then top-down over the reporter) at x1 with the report layout, and OBS records each one in its own profile/collection (D18 to D20). OBS once changed the maintainer's own profile and scene positions; repaired and fixed (A18).
+- M3 works end to end on the T1 crash: `C:\Development\CrashReport\2026-12-12_vhe_interlagos_race\incident-01_lap-1_...\` (incident.mp4 90.8 s 1080p60, report.md, report.json; validator OK). LFM deadline for that race: 2026-12-14 16:31 UTC.
+- Flow for a race, all on the rig:
+  1. `python tools/find_incidents.py <race log> -o <incidents.json>`
+  2. `powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay <race .acreplay> -Incidents <incidents.json> -AcDir D:\SteamLibrary\steamapps\common\assettocorsa -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 600 -ShotEvery 30` (about 100 s per incident; do not use the PC meanwhile)
+  3. `python tools/make_package.py <incidents.json> C:\Development\CrashReport\director\<newest>.jsonl`
+  T1 crash: log `20261212-173151_vhe_interlagos_s1.jsonl`, replay `Documents\Assetto Corsa\replay\temp\AC_121226-175516_R_ks_mazda_mx5_cup_vhe_interlagos_acf_gp_lfm.acreplay`.
 
 ## Next
-- Spikes S1 and S3 PASSED on the rig (2026-12-13). The app opens the replay, shows each involved car (chase, then cockpit, car by car; reporter first), then a top-down view over the reporter, and OBS records it: `C:\Development\CrashReport\videos\2026-12-13 17-51-29.mp4` (1920x1080 60 fps, 90.9 s, T1 crash, cars 0, 10, 4, 12). The maintainer confirmed the wheel is visible and liked the top view.
-- OBS (D19, A18): runs in its own CrashReport profile and scene collection. Two earlier runs changed the maintainer's own OBS profile and scene positions; repaired and checked (see S3). Ask the maintainer to confirm their OBS looks right.
-1. Maintainer: watch the video (MT4); say if name tags or apps should be bigger.
-2. Claude Code next: the director takes frame and cars from `tools/find_incidents.py` output (one video per incident) instead of `[DIRECTOR]`; then the package (M3: report.md/json per incident, validator); larger name tags if wanted (`ui.onDriverNameTag` tweaks).
-- Replay command: `powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay "$env:USERPROFILE\Documents\Assetto Corsa\replay\temp\AC_121226-175516_R_ks_mazda_mx5_cup_vhe_interlagos_acf_gp_lfm.acreplay" -AcDir D:\SteamLibrary\steamapps\common\assettocorsa -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 100 -ShotEvery 3`
+1. Maintainer: watch the T1 package video (MT4) and hold report.md against LFM's form (MT5); confirm their own OBS looks as before; say if name tags or apps should be bigger.
+2. Claude Code: one command for the whole flow (log + replay in, packages out; match the replay to the log by time); A19 lap numbering once the maintainer confirms; larger name tags if wanted (`ui.onDriverNameTag`, verify); turn numbers (A2) later.

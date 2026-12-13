@@ -14,7 +14,7 @@ After an AC1 race on LFM, build up to N incident report packages (N = 2 free, 3 
 | M1 Analysis | Offline: read recorded logs, detect and rank contacts, write a ranked candidate list with the top N preselected. Pure logic with tests on real recordings. | No |
 | M2 Director + recorder | Replay playback through the required perspectives while OBS records (spikes S1, S3). | Yes |
 | M3 Package | One upload-ready video per incident, named for the upload; report data for the validator; run the validator (D23). | No |
-| M4 Desktop tool | One window from a desktop icon: starts OBS, makes the videos of every race that needs them, helps upload to YouTube and fill in LFM's form (D26 to D28). | No (desktop) |
+| M4 Desktop tool | One window from a desktop icon: starts OBS, makes the videos of every race that needs them, helps upload to YouTube and fill in LFM's form, step by step per video (D26 to D29). | No (desktop) |
 
 Replay files from real races are for M2 (and spike S4). Replays are not assumed to hold collision or damage data (Virtual Steward's author says AC replays store no collision information; damage is unconfirmed), so M0 must log what M1 needs on its own. Spike S7 checks what a replay does contain.
 

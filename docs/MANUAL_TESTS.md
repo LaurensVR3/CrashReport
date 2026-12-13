@@ -41,10 +41,11 @@ Claude Code builds it (`tools/make_package.py`, see `docs/HANDOFF.md`); the firs
 **Paste back:** is the file name right as an upload title (server number as LFM shows it?), is the lap number the one LFM's form expects (A19), and do the names match the opponent dropdown exactly.
 
 ## MT7: Desktop tool
-After one or more LFM races on the rig: double-click the CrashReport icon on the desktop (OBS may be closed; the tool starts it).
+After one or more LFM races on the rig: double-click the CrashReport icon on the desktop (OBS may be open or closed).
 1. Press "Make report videos" and leave the PC alone until it says done.
-2. On a video card: press "Upload to YouTube" and upload the video the way the hint says.
-**Paste back:** what was unclear or slow, anything you had to do that the tool could have done, and whether the races, videos and driver names are right.
+2. On a video card, follow steps 1 to 3: upload with "Upload to YouTube" (or LFM's own upload), paste the link, fill LFM's form with the Copy buttons, tick "Filed on LFM".
+3. Close and reopen the tool: the link and the tick are still there.
+**Paste back:** what was unclear or slow, anything you had to type or look up that the tool could have given you, whether lap (A19) and server (A21) matched LFM, and whether the names match LFM's dropdown.
 
 ## MT6: Rules acceptance
 Compare the first real package against LFM's example report video. List any rule from `docs/LFM_RULES.md` that is not met.

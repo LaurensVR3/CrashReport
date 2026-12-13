@@ -11,5 +11,6 @@ $shortcut.TargetPath = $pythonw
 $shortcut.Arguments = "`"$app`""
 $shortcut.WorkingDirectory = $PSScriptRoot
 $shortcut.Description = 'CrashReport: LFM incident videos'
+$shortcut.IconLocation = (Join-Path $PSScriptRoot 'crashreport.ico') + ',0'
 $shortcut.Save()
 "Desktop icon: $link"

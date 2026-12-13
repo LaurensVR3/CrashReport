@@ -139,8 +139,38 @@ def videos_of(out: Path, race: Race) -> list[dict]:
             continue
         same = data.get("race", {}).get("session_start_iso") == race.header["started_iso"]
         if same and data.get("video", {}).get("file") and Path(data["video"]["file"]).is_file():
+            data["_path"] = str(path)  # for save_report
             found.append(data)
     return sorted(found, key=lambda d: d["incident"]["id"])
+
+
+def save_report(data: dict) -> None:
+    """Write back report data from videos_of() after the desktop tool added youtube_url or filed."""
+    path = Path(data["_path"])
+    clean = {k: v for k, v in data.items() if not k.startswith("_")}
+    path.write_text(json.dumps(clean, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def thumbnail(out: Path, data: dict) -> Path | None:
+    """The OBS screenshot of the reporter's chase view just after the contact (director.lua), if there is one."""
+    run = data.get("video", {}).get("director_run")
+    if not run:
+        return None
+    shots = sorted((out / "director" / "shots").glob(f"{run}_i{data['incident']['id']}_s1_*.png"))
+    return shots[0] if shots else None
+
+
+def lfm_plus(ini: configparser.ConfigParser) -> bool:
+    """settings.ini [OUTPUT] lfm_plus: 72 h to report instead of 48 h (R17)."""
+    return ini.get("OUTPUT", "lfm_plus", fallback="false").strip().lower() in ("true", "1", "yes")
+
+
+def max_reports(ini: configparser.ConfigParser) -> int:
+    """settings.ini [OUTPUT] max_reports: LFM's reports per race (2, or 3 with LFM+; R1)."""
+    try:
+        return int(ini.get("OUTPUT", "max_reports", fallback="3" if lfm_plus(ini) else "2"))
+    except ValueError:
+        return 2
 
 
 def find_ac_dir() -> Path | None:

@@ -150,7 +150,8 @@ def build(incidents_path: Path, director_path: Path, out_root: Path | None, lfm_
                 "replay_time_s": round(inc["replay_frame"] * frame_ms / 1000, 1),
                 "drivers": drivers,
             },
-            "video": {"file": video_file or "", "duration_s": duration, "perspectives": perspectives},
+            "video": {"file": video_file or "", "duration_s": duration, "perspectives": perspectives,
+                      "director_run": director_path.stem},
             "comment_draft": comment,
         }
         data_dir.mkdir(parents=True, exist_ok=True)

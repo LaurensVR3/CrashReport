@@ -78,6 +78,38 @@ class RaceTests(unittest.TestCase):
         self.assertEqual(races.progress([], 9), (0, "AC is loading the replay"))
 
 
+class CardDataTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+
+    def test_lfm_plus_and_report_allowance(self):
+        def ini(text):
+            path = self.tmp / "s.ini"
+            path.write_text(text, encoding="utf-8")
+            return races.read_settings(path)
+        self.assertTrue(races.lfm_plus(ini("[OUTPUT]\nlfm_plus = true   ; 72 h\n")))
+        self.assertEqual(races.max_reports(ini("[OUTPUT]\nlfm_plus = true\n")), 3)
+        self.assertFalse(races.lfm_plus(ini("[OUTPUT]\n")))
+        self.assertEqual(races.max_reports(ini("[OUTPUT]\n")), 2)
+        self.assertEqual(races.max_reports(ini("[OUTPUT]\nmax_reports = 3 ; LFM+\n")), 3)
+
+    def test_save_report_keeps_only_real_keys(self):
+        path = self.tmp / "r.json"
+        data = {"video": {"file": "x.mp4"}, "_path": str(path), "filed": True}
+        races.save_report(data)
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"video": {"file": "x.mp4"}, "filed": True})
+
+    def test_thumbnail_is_the_reporters_first_view(self):
+        shots = self.tmp / "director" / "shots"
+        for name in ("run1_i1_s2_car0_cockpit.png", "run1_i1_s1_car0_chase.png", "run1_i2_s1_car0_chase.png",
+                     "run0_i1_s1_car0_chase.png"):
+            touch(shots / name, START)
+        data = {"incident": {"id": 1}, "video": {"director_run": "run1"}}
+        self.assertEqual(races.thumbnail(self.tmp, data).name, "run1_i1_s1_car0_chase.png")
+        self.assertIsNone(races.thumbnail(self.tmp, {"incident": {"id": 1}, "video": {}}))
+
+
 class ObsSetupTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

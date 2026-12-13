@@ -40,5 +40,9 @@ Claude Code builds it (`tools/make_package.py`, see `docs/HANDOFF.md`); the firs
 1. File the report (or open the form) for that race with the video and the lines `make_package.py` printed.
 **Paste back:** is the file name right as an upload title (server number as LFM shows it?), is the lap number the one LFM's form expects (A19), and do the names match the opponent dropdown exactly.
 
+## MT5b: One step after a race
+After an LFM race on the rig, with OBS open: double-click `CrashReport videos.cmd` in the repo folder and leave the PC alone until AC has closed.
+**Paste back:** the window's output (race, replay, incidents, video names, deadline), and whether the videos are the incidents you remember.
+
 ## MT6: Rules acceptance
 Compare the first real package against LFM's example report video. List any rule from `docs/LFM_RULES.md` that is not met.

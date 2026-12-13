@@ -38,6 +38,7 @@ Build the smallest thing that works. No GUI, no installer, no settings screen, n
 - Summarise a race log: `python3 tools/log_summary.py <log.jsonl>`
 - Find the player's incidents in a race log: `python3 tools/find_incidents.py <log.jsonl> [-o incidents.json]`
 - Build report packages after a director run: `python3 tools/make_package.py <incidents.json> <director.jsonl> [--lfm-plus]`
+- All of it after a race (the maintainer's one step): `CrashReport videos.cmd`, or `powershell -ExecutionPolicy Bypass -File tools\make_videos.ps1 [-Log <race log>]`
 - Run AC offline and collect evidence: `powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Session race -Ai 5 -Seconds 150 -DriveAt 50` (output in `C:\Development\CrashReport\runs\<timestamp>`)
 - AC on the dev PC and the sim rig loads `app/CrashReport` straight from the share through a symlink (`docs/DEV_SANDBOX.md` step 8): no copying after changes. Race logs from the rig arrive in `Z:\CrashReport-recordings\`.
 

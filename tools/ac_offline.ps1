@@ -37,7 +37,8 @@ param(
   [string] $Replay = '',               # .acreplay to open instead of a session (D16)
   [string] $Incidents = '',            # incidents.json from tools/find_incidents.py for that race: the director plays each one
   [string] $AcDir = 'C:\Program Files (x86)\Steam\steamapps\common\assettocorsa',
-  [string] $OutRoot = 'C:\Development\CrashReport\runs'
+  [string] $OutRoot = 'C:\Development\CrashReport\runs',
+  [string] $AppOutput = 'C:\Development\CrashReport'  # the app's output_dir (settings.ini [OUTPUT])
 )
 $ErrorActionPreference = 'Stop'
 
@@ -286,7 +287,7 @@ $reportApps = [ordered]@{
 }
 
 # --- run ------------------------------------------------------------------------
-$directorIncidents = 'C:\Development\CrashReport\director\incidents.json'  # where director.lua looks (output_dir in settings.ini)
+$directorIncidents = Join-Path $AppOutput 'director\incidents.json'  # where director.lua looks
 $viewFiles = @()
 if ($replayName) { $viewFiles = @('video.ini', 'gameplay.ini', 'acos.ini' | ForEach-Object { Join-Path $docs "cfg\$_" }) }
 $started = Get-Date
@@ -340,7 +341,7 @@ try {
     }
     # Replay mode: stop 2 s after the director says it is done (its log is the newest one since the start).
     if ($replayName) {
-      $dlog = Get-ChildItem 'C:\Development\CrashReport\director' -Filter *.jsonl -ErrorAction SilentlyContinue |
+      $dlog = Get-ChildItem (Join-Path $AppOutput 'director') -Filter *.jsonl -ErrorAction SilentlyContinue |
         Where-Object { $_.LastWriteTime -ge $started } | Sort-Object LastWriteTime | Select-Object -Last 1
       if ($dlog -and (Select-String -Path $dlog.FullName -Pattern '"type":"done"' -Quiet)) { Start-Sleep -Seconds 2; break }
     }
@@ -376,11 +377,11 @@ $csp = Join-Path $out 'custom_shaders_patch.log'
 if (Test-Path $csp) {
   $summary += Select-String -Path $csp -Pattern 'CrashReport|lua.*(error|fail)' | Select-Object -First 40 | ForEach-Object { '  ' + $_.Line }
 }
-$summary += 'Race logs written during the run (C:\Development\CrashReport\logs):'
-$summary += Get-ChildItem 'C:\Development\CrashReport\logs' -Filter *.jsonl -ErrorAction SilentlyContinue |
+$summary += "Race logs written during the run ($AppOutput\logs):"
+$summary += Get-ChildItem (Join-Path $AppOutput 'logs') -Filter *.jsonl -ErrorAction SilentlyContinue |
   Where-Object { $_.LastWriteTime -ge $started } | ForEach-Object { "  $($_.FullName)  $($_.Length) bytes" }
-$summary += 'Director logs written during the run (C:\Development\CrashReport\director):'
-$summary += Get-ChildItem 'C:\Development\CrashReport\director' -Filter *.jsonl -ErrorAction SilentlyContinue |
+$summary += "Director logs written during the run ($AppOutput\director):"
+$summary += Get-ChildItem (Join-Path $AppOutput 'director') -Filter *.jsonl -ErrorAction SilentlyContinue |
   Where-Object { $_.LastWriteTime -ge $started } | ForEach-Object { "  $($_.FullName)  $($_.Length) bytes" }
 $summary | Set-Content -Encoding utf8 (Join-Path $out 'run.txt')
 $summary

@@ -22,13 +22,10 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - S1 and S3 PASSED: in replay mode the app plays each incident (every involved car chase then cockpit, reporter first, then top-down over the reporter) at x1 with the report layout, and OBS records each one in its own profile/collection (D18 to D20). OBS once changed the maintainer's own profile and scene positions; repaired and fixed (A18).
 - Videos have AC's sound and the HUD sits top centre (D22); OBS saves one screenshot per view in `C:\Development\CrashReport\director\shots\`. The maintainer accepts the stock Realtime app (A20).
 - M3 works end to end on the T1 crash: `C:\Development\CrashReport\2026-12-12_vhe_interlagos_race\346028-1 - #7 ... vs #11 ... - Lap 1.mp4` (1080p60 with sound; only the video, named for upload, D23; report data in `director\reports\`; validator OK). LFM deadline for that race: 2026-12-14 16:31 UTC.
-- Flow for a race, all on the rig:
-  1. `python tools/find_incidents.py <race log> -o <incidents.json>`
-  2. `powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay <race .acreplay> -Incidents <incidents.json> -AcDir D:\SteamLibrary\steamapps\common\assettocorsa -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 600 -ShotEvery 30` (about 100 s per incident; do not use the PC meanwhile)
-  3. `python tools/make_package.py <incidents.json> C:\Development\CrashReport\director\<newest>.jsonl`
-  T1 crash: log `20261212-173151_vhe_interlagos_s1.jsonl`, replay `Documents\Assetto Corsa\replay\temp\AC_121226-175516_R_ks_mazda_mx5_cup_vhe_interlagos_acf_gp_lfm.acreplay`.
+- After a race, one step (D24): double-click `CrashReport videos.cmd` (repo root) with OBS open. It takes the newest race log, its autosaved race replay, finds the incidents, records them and leaves `<server> - #N A vs #N B - Lap n.mp4` per incident in `C:\Development\CrashReport\<date>_<track>_race\`, printing lap, everyone involved and the deadline. No incidents: AC is not started. Tested on the rig 2026-12-13: no-incident race (13:31) stops at once; T1 race (17:31) made its video in 111 s with OBS and AC configs unchanged. `-Log <file>` picks another race.
+- Pieces (for debugging): `tools/find_incidents.py`, `tools/ac_offline.ps1 -Replay -Incidents -AppOutput`, `tools/make_package.py`.
 
 ## Next
 1. Maintainer: MT4 passed (video and audio good, 2026-12-13); the video is with fellow stewards for feedback. Still open: file it (MT5: lap number A19, server number A21).
    Wait for the stewards' feedback before changing the video.
-2. Claude Code (proposed to the maintainer, not yet approved): one command after a race, `tools\\make_videos.ps1`: newest log, matching replay (first saved after the log's start), incidents, recording, named videos; A19 lap numbering once the maintainer confirms; larger name tags if wanted (`ui.onDriverNameTag`, verify); turn numbers (A2) later.
+2. Claude Code: wait for the stewards' feedback on the T1 video; then MT5b after the next real race (first run of the one step on fresh data). Larger name tags only if asked.

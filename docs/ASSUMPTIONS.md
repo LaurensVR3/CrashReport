@@ -3,7 +3,7 @@
 | Id | Question or assumption | Status | Notes |
 | --- | --- | --- | --- |
 | A1 | Does LFM allow a read-only Lua app on its servers? | Open | See spike S6 |
-| A2 | Turn is a required integer on the LFM form (corner names are not accepted). Where do LFM's turn numbers per track come from, and does the tool need a per-track table? | Partly answered | Form seen in `docs/LFM_REPORT_FORM.md`; numbering source unknown. Report says "unknown, fill in" until decided |
+| A2 | Turn is a required integer on the LFM form (corner names are not accepted). Where do LFM's turn numbers per track come from, and does the tool need a per-track table? | Decided (2026-12-13): no turn number | The log and replay hold only the lap position, not turn numbers, and the maintainer does not want guessed or per-track tables (tool stays small). The reporter fills in Turn; the file name has the lap only |
 | A3 | How to rank contacts: damage, speed difference, positions lost? | Assumed | Placeholder weights in `docs/SPEC.md`; tune with real races |
 | A4 | Endurance races: what is the report limit? | Open | Separate config key until known |
 | A5 | LFM+ limit is 3 reports per race | Confirmed | The form header shows the allowance, e.g. "Reports left: 3 (0 / 3 used)"; the PDF only says 2 |

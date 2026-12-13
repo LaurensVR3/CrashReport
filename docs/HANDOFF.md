@@ -19,11 +19,11 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 
 ## Now (2026-12-13)
 - M0 recorder works offline on the dev PC (spike S5 PASS). Claude Code runs AC itself with `tools/ac_offline.ps1` (D15); the app loads through the symlink.
-- S2 partly answered: one offline AI contact logged for both cars; `collidedWith` = other car index + 1.
-- 2026-12-13: no new contacts. With Claude Code started through `claude rc` (VS Code in front), AC opens behind other windows and then ignores the drive click, so every race stayed in pre-start (7 runs, Pau with 11 AI and Vallelunga). The script now brings AC to the front, clicks only if AC is in front, and writes in `run.txt` whether driving started. Not fixed: making AC take the click. `[AUTOSPAWN] ACTIVE=1` in race.ini does nothing.
-- Pau (`-Track tmm_pau -Layout ''`, 34 pit boxes, walls close) is the track to use for wall contacts; `-Layout ''` needs `-Command`, see the script header.
+- S2 offline part answered (Pau, 11 AI, 2026-12-13): 75 contacts, 24 car-to-car from 6 pairs and 51 with the track. `collidedWith` = other car index + 1 on every pair; callback fires once per contact start; damage in the contact line lags, take it from later samples. Log copied to `Z:\CrashReport-recordings\offline-ai\`. S2 stays BLOCKED until one LFM race (a contact the maintainer saw, remote cars).
+- Driving starts only when AC opens in front. Under `claude rc` (VS Code in front) it opened behind and ignored the drive click; from a terminal in front it worked first time. The player car never drives (no inputs), so offline contacts are AI-only.
+- Pau (`-Track tmm_pau -Layout ''`, 34 pit boxes, walls close) is the track to use; `-Layout ''` needs `-Command`, see the script header.
 
 ## Next
-1. Maintainer: on the sim rig, create the app symlink (`docs/DEV_SANDBOX.md` step 8) and do one LFM race (MT2 steps 3 to 4); copy the log to `Z:\CrashReport-recordings\` and list the contacts you saw.
-2. Claude Code, dev PC: Pau race with 11 AI for wall contacts and more car pairs. Needs AC to start driving: either the maintainer clicks the drive icon once at the dev PC during the run, or Claude Code runs from a terminal in front so AC opens in front (as on 2026-12-11). Then record S2 from the LFM log.
-3. Then stop and report on M0 as `docs/CLAUDE_CODE_PROMPT.md` asks. M1 waits for the maintainer's go.
+1. Maintainer: on the sim rig, create the app symlink (`docs/DEV_SANDBOX.md` step 8) and do one LFM race (MT2 steps 3 to 4); copy the log to `Z:\CrashReport-recordings\` and list the contacts you had or saw (lap, rough time, who).
+2. Claude Code: with that log, record S2 (PASS or not, remote cars yes or no). M0 is then done.
+3. M1 (analysis) waits for the maintainer's go. The Pau log is a ready test input for it.

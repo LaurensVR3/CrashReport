@@ -13,11 +13,18 @@ Order follows the milestones in `docs/SPEC.md`: S2 and S5 feed M0 (recorder), S7
 **Question:** Is `ac.onCarCollision` real (third-party summary only), and what does it pass: other car, speed, position?
 **Pass:** A logged contact in a test race matches one the maintainer saw.
 **Fallback:** Damage changes, or proximity plus a speed drop.
-**Result:** BLOCKED (2026-12-11)
-- What I tried: the M0 recorder (`app/CrashReport/CrashReport.lua`) registers `ac.onCarCollision(-1, ...)` and writes a `contact` line with the car's raw collision state. All-car samples (5/s) are the fallback data.
-- Evidence: partial, from Claude Code's offline run (2026-12-11, 5 AI, player car standing on the grid). The callback fired for one car-to-car contact at 69.7 s and wrote a line for both cars: car 0 `collided_with` 6 and car 5 `collided_with` 1, depth 0.033. So `collidedWith` is the other car's index + 1 (0 = track), from this one pair. Not yet seen: a wall contact, a contact the maintainer saw happen, remote cars online. Still needed: `docs/MANUAL_TESTS.md` MT2 step 3 to 4 (one LFM race), pasting back the summary and the contacts they saw.
-- API calls used: `ac.onCarCollision`, `ac.getCar(i).collidedWith`, `.collisionDepth`, `.collisionPosition`, `.damage`, `.isRemote` (all verified: found in docs/ref/lua-sdk, CSP 0.2.11). Unverified behaviour: whether it fires for remote cars online, and how `collidedWith` maps to a car index.
-- What this changes in docs/SPEC.md or docs/ASSUMPTIONS.md: nothing yet; A6 stays "found in SDK, not tested".
+**Result:** BLOCKED (2026-12-13), offline part answered; waiting on one LFM race
+- What I tried: the M0 recorder (`app/CrashReport/CrashReport.lua`) registers `ac.onCarCollision(-1, ...)` and writes a `contact` line with the car's raw collision state. All-car samples (5/s) also carry `collided_with` and `collision_depth`. Claude Code ran two offline AI races with `tools/ac_offline.ps1`: Vallelunga with 5 AI (2026-12-11) and Pau with 11 AI (2026-12-13, run `C:\Development\CrashReport\runs\20261213_130001`). In both the player car stood on the grid; only AI cars drove.
+- Evidence (Claude Code's offline runs, not seen by the maintainer): Pau log `20261213-130012_tmm_pau_s0.jsonl` (1.2 MB, 12 cars, 179 s of race, 1154 samples at 5.0/s, no gaps; copy in `Z:\CrashReport-recordings\offline-ai\`). 75 contact lines: 51 with the track, 24 car-to-car from 6 pairs (a pile-up at spline 0.363, 48.6 to 55.7 s). Findings:
+  - Every car-to-car contact wrote a line for both cars in the same frame, each naming the other as index + 1. With the Vallelunga pair that is 7 pairs, no exception: `collidedWith` = other car's index + 1, 0 = track.
+  - The callback fires once when a contact starts. Cars 5 and 11 stood locked together at 0 km/h from 55.8 to 69.8 s: the samples show `collided_with` set for all 14 s, the callback fired once at 55.7 s.
+  - Track contacts (`collided_with` 0) are real hits: damage jumps right after them (car 3: 1.2 to 38.9 within 0.3 s; car 4: 30 to 121) and speed drops in many (car 1: 93 to 46 km/h). A car scraping along a wall fires many callbacks with depth about 0.000 and no speed loss (car 5: 7 callbacks in 1.9 s at 107 km/h). The log cannot tell a wall from other track objects.
+  - The `damage` in a contact line is read in the same frame and often does not include that hit yet (car 1 at 34.2 s: 0, 0.1 s later 12.6). Damage for scoring must come from samples after the contact.
+  - Samples at 5/s catch ongoing contacts but miss some short ones the callback caught; the callback is the primary source.
+  Not yet seen: a contact the maintainer saw happen, a contact involving the player's car, remote cars online.
+- API calls used: `ac.onCarCollision`, `ac.getCar(i).collidedWith`, `.collisionDepth`, `.collisionPosition`, `.damage`, `.isRemote` (all verified: found in docs/ref/lua-sdk, CSP 0.2.11, and seen working offline). Unverified behaviour: whether it fires for remote cars online.
+- Still needed: `docs/MANUAL_TESTS.md` MT2 steps 3 to 4 (one LFM race on the sim rig). Paste back the summary and the list of contacts you had or saw (lap, rough time, who), and copy the log to `Z:\CrashReport-recordings\`. That settles PASS and the remote-car question.
+- What this changes in docs/SPEC.md or docs/ASSUMPTIONS.md: A6 updated (fires offline for AI cars, once per contact start; index mapping confirmed). For M1: merge callback bursts (the 3 s rule in SPEC already covers it) and take damage from samples after the contact, not from the contact line. No change to the M0 log format.
 
 ## S3: Recording control
 **Question:** Can Lua start, stop and name an OBS recording (obs-websocket v5, localhost)? Does the output path need setting per incident?

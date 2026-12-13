@@ -1,6 +1,6 @@
 # LFM rules as a checklist
 
-Source: LFM AC Reporting Guideline (the maintainer's PDF, paraphrased here), plus the LFM FAQ for the report window. The guideline can change; re-check before a release. Put the original PDF in `docs/ref/` (it is git-ignored).
+Source: LFM AC Reporting Guideline, `docs/ref/lfm/AC_Reporting-Guideline_English.pdf` (git-ignored; checked against this list 2026-12-13), plus the LFM FAQ for the report window. The LFM Code of Conduct is next to it (`CoC_Seasons_English.pdf`). The guideline can change; re-check before a release. The guideline says nothing about resolution or aspect ratio: the 16:9 1080p output is our choice for legibility (R6).
 
 Each rule has an id. The validator and manual tests refer to these ids.
 
@@ -11,7 +11,7 @@ Each rule has an id. The validator and manual tests refer to these ids.
 | R3 | Video is created specifically for the report and hosted on a trustworthy platform (YouTube/Streamable). Raw replay files are not accepted. The form also offers a direct upload for Patreon members (max 3 minutes). | README note; upload is manual in v1 |
 | R4 | Visibility unlisted if possible; watchable without login; not monetised; no live-stream VOD or clips; stays online 14+ days after processing. | manual checklist for the user |
 | R5 | Driver standings overview visible, or shown briefly at the start (TAB). | director, validator (perspective list) |
-| R6 | Pedal-input HUD fully visible all the time. Speedometer optional. | preflight |
+| R6 | Pedal-input HUD visible all the time, fully visible and legible. A HUD is required (Basic or a custom HUD). Speedometer optional. | preflight |
 | R7 | Realtime app (or SubStanding Extended) visible with the selected car highlighted; Names over cars on (Ctrl+L). | preflight |
 | R8 | Show the incident from both drivers with the far chase camera (F1, Chase Camera 2). | director, validator |
 | R9 | Also show both drivers from the cockpit, steering wheel visible and NOT locked. | director, validator |

@@ -13,6 +13,9 @@
 #   powershell -ExecutionPolicy Bypass -Command "& .\tools\ac_offline.ps1 -Track tmm_pau -Layout '' ..."
 #
 # Replay mode (D16): -Replay <file.acreplay> opens a saved replay instead of a session. Give the
+# Report view (D18): for a replay launch only, it shows the steering wheel (video.ini HIDE_STEER=0,
+# LOCK_STEER=0) and names over cars (gameplay.ini DRIVER_NAME_DISPLAYER), and backs up acos.ini
+# (app desktops). All three files are restored afterwards, like race.ini.
 # replay's -Track, -Layout and -Car. The file is copied into Documents\Assetto Corsa\replay if it is
 # not there yet (the original stays). The app's director (settings.ini [DIRECTOR]) then plays it.
 #   powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay <path> -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 120 -ShotEvery 3
@@ -236,13 +239,39 @@ function Save-Shot([string] $path) {
   $g.Dispose(); $full.Dispose(); $small.Dispose()
 }
 
+# Set key=value in one section of an ini file; adds the key or section if missing.
+function Set-IniValue([string] $path, [string] $section, [string] $key, [string] $value) {
+  $lines = [Collections.Generic.List[string]]([IO.File]::ReadAllLines($path))
+  $in = $false; $end = $lines.Count
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    if ($lines[$i] -match '^\s*\[(.+)\]\s*$') {
+      if ($in) { $end = $i; break }
+      $in = ($Matches[1] -eq $section); continue
+    }
+    if ($in -and $lines[$i] -match ('^\s*' + [regex]::Escape($key) + '\s*=')) {
+      $lines[$i] = "$key=$value"; [IO.File]::WriteAllLines($path, $lines.ToArray()); return
+    }
+  }
+  if ($in) { $lines.Insert($end, "$key=$value") } else { $lines.Add(''); $lines.Add("[$section]"); $lines.Add("$key=$value") }
+  [IO.File]::WriteAllLines($path, $lines.ToArray())
+}
+
 # --- run ------------------------------------------------------------------------
+$viewFiles = @()
+if ($replayName) { $viewFiles = @('video.ini', 'gameplay.ini', 'acos.ini' | ForEach-Object { Join-Path $docs "cfg\$_" }) }
 $started = Get-Date
 $exitedBy = 'not started'
 $driveNote = if ($DriveAt -gt 0) { 'drive click not reached' } else { 'no drive click asked' }
 try {
+  foreach ($f in $viewFiles) { if (-not (Test-Path "$f.crashreport-backup")) { Copy-Item $f "$f.crashreport-backup" } }
+  if ($replayName) {
+    Set-IniValue $viewFiles[0] 'ASSETTOCORSA' 'HIDE_STEER' '0'               # R9: wheel visible
+    Set-IniValue $viewFiles[0] 'ASSETTOCORSA' 'LOCK_STEER' '0'               # R9: wheel not locked
+    Set-IniValue $viewFiles[1] 'DRIVER_NAME_DISPLAYER' 'IS_ACTIVE' '1'       # R7: names over cars, TODO(verify) by screenshot
+  }
   $p = Start-Process -FilePath "$AcDir\acs.exe" -WorkingDirectory $AcDir -PassThru
   $n = 0
+  $frontTried = $false
   while (((Get-Date) - $started).TotalSeconds -lt $Seconds -and -not $p.HasExited) {
     Start-Sleep -Seconds ([Math]::Max(1, [Math]::Min($ShotEvery, 5)))
     $elapsed = [int]((Get-Date) - $started).TotalSeconds
@@ -262,6 +291,11 @@ try {
       $DriveAt = 0
       Start-Sleep -Seconds 1; Save-Shot (Join-Path $out ('drive_{0}s.png' -f $elapsed))
     }
+    # Replay mode: bring AC to the front once it has loaded, so the screenshots show it (it can open behind other windows).
+    if ($replayName -and -not $frontTried -and $elapsed -ge 12) {
+      $frontTried = $true
+      $driveNote = if (Set-AcForeground $p) { "AC brought to the front at $elapsed s" } else { "AC NOT in front at $elapsed s: screenshots show other windows" }
+    }
     if ($ShotEvery -gt 0 -and $elapsed -ge ($n + 1) * $ShotEvery) {
       $n++; Save-Shot (Join-Path $out ('shot_{0:D2}_{1}s.png' -f $n, $elapsed))
     }
@@ -274,6 +308,9 @@ try {
   }
 } finally {
   Copy-Item $backup $raceIni -Force; Remove-Item $backup
+  foreach ($f in $viewFiles) {
+    if (Test-Path "$f.crashreport-backup") { Copy-Item "$f.crashreport-backup" $f -Force; Remove-Item "$f.crashreport-backup" }
+  }
 }
 
 foreach ($f in 'custom_shaders_patch.log', 'log.txt') {

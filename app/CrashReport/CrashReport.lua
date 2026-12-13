@@ -42,6 +42,7 @@ local function loadConfig()
         car_b = ini:get('DIRECTOR', 'car_b', 1),
         lead_in_s = ini:get('CAPTURE', 'lead_in_s', 6),
         tail_s = ini:get('CAPTURE', 'tail_s', 4),
+        desktop = ini:get('DIRECTOR', 'desktop', -1),
       }
     end
   end
@@ -271,11 +272,16 @@ end
 
 -- Hooks ------------------------------------------------------------------------
 
+local lastError = nil
+
 local function guarded(fn)
   return function(...)
     local ok, err = pcall(fn, ...)
     if not ok then
       status = 'error: ' .. tostring(err)
+      -- Also to the CSP log, where tools/ac_offline.ps1 finds it; once per distinct message.
+      if status ~= lastError then ac.error('CrashReport: ' .. tostring(err)) end
+      lastError = status
       pcall(closeLog)
     end
   end

@@ -24,9 +24,10 @@ Claude Code can run AC offline itself with `tools/ac_offline.ps1` (D15): offline
 **Paste back:** both summaries and your list of contacts. Do the logged contacts match what you saw? Are other drivers' contacts in the online log (`remote True`)?
 
 ## MT3: Replay control (spike S1)
-1. Load a saved replay with at least two cars.
-2. Trigger the director for one contact.
-**Paste back:** screen recording or screenshots of each view in order: standings, chase A, chase B, cockpit A, cockpit B.
+Claude Code runs this itself with `tools/ac_offline.ps1 -Replay` (spike S1 passed). What stays manual is judging by eye:
+1. With `[DIRECTOR]` set in settings.ini, run the replay command from `docs/HANDOFF.md` and do not use the PC while it runs (AC must stay in front).
+2. Watch the four views.
+**Paste back:** yes/no for each: steering wheel visible and not locked in both cockpit views; names over cars visible; pedals, HUD and standings app visible and legible.
 
 ## MT4: Recording (spike S3)
 1. Start OBS with obs-websocket enabled. Run one incident capture.

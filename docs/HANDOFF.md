@@ -8,7 +8,7 @@ Claude Code reads this first in every session and rewrites **Now** and **Next** 
 | PC | Role | Set up |
 | --- | --- | --- |
 | Dev PC | Coding, Claude Code, offline tests | AC + CM + CSP 0.2.11. Git trusts the share (`safe.directory`). App symlink: done (2026-12-11). `tools/ac_offline.ps1` works here (16:9 screen) |
-| Sim rig | Driving, real LFM races | AC on `D:\SteamLibrary`, CSP 0.2.11. Z: mapped. App: a plain copy in `apps\lua\CrashReport` (2026-12-11, same `CrashReport.lua` as the repo on 2026-12-13), not the symlink yet. Claude Code + git work (`safe.directory` set 2026-12-13). Replay autosave on (`replay\temp`, 10 per type) |
+| Sim rig | Driving, real LFM races | AC on `D:\SteamLibrary`, CSP 0.2.11. Z: mapped. App symlink: done (2026-12-13). Over Remote Desktop AC renders at 3840x2160. Claude Code + git work (`safe.directory` set 2026-12-13). Replay autosave on (`replay\temp`, 10 per type) |
 
 Shared by both: the repo on Z:, `app/CrashReport/settings.ini` (git-ignored, read through the symlink).
 Local to each PC: AC install, race logs in `C:\Development\CrashReport\logs`, replays, Claude Code memory.
@@ -23,8 +23,9 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - The player's one logged car-to-car incident, race 17:31, lap 1, 163.9 to 167.5 s (#11, then #4 and #13), is the turn-1 crash the maintainer remembers: the first ground-truth incident for M1 tests. They are not sure about other incidents.
 - Offline AI log for tests: `Z:\CrashReport-recordings\offline-ai\` (Pau, 11 AI).
 
-## Next (plan: spike S1 on the 17:31 T1 crash, then a player-crash finder; approved 2026-12-13)
-1. Maintainer: replace the app copy on the rig with the symlink (disable mod "(Lua app) CrashReport" in CM, then as admin `mklink /D "D:\SteamLibrary\steamapps\common\assettocorsa\apps\lua\CrashReport" "\\Synology\home\Laurens\Development\CrashReport\app\CrashReport"`).
-2. Built, not yet run: `app/CrashReport/director.lua` (replay mode, settings.ini `[DIRECTOR] frame/car_a/car_b`) and `tools/ac_offline.ps1 -Replay`. Run: set `[DIRECTOR] frame = 10853`, `car_a = 0`, `car_b = 10` in settings.ini (the logged frame at the first hit; the replay counter restarts about 1.2 s into a race, so later log frames are race-replay frames, A12), then `ac_offline.ps1 -Replay "$env:USERPROFILE\Documents\Assetto Corsa\replay\temp\AC_121226-175516_R_ks_mazda_mx5_cup_vhe_interlagos_acf_gp_lfm.acreplay" -AcDir D:\SteamLibrary\steamapps\common\assettocorsa -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 150 -ShotEvery 3`. Maintainer is on RDP: try once; if AC fails or shows the wrong screen, run it at the rig. Check the shots and `C:\Development\CrashReport\director\*.jsonl`.
-3. Then: record S1 with spike-report, add assumptions for replay launch and per-frame `setReplayPosition`, and MT3 (maintainer judges the cockpit views). Done already: D16, D17, `tools/find_incidents.py` + test (finds only the T1 crash in the week's logs: frame 10853, cars 10, 4, 12). After S1 passes, the director reads `incidents.json` instead of `[DIRECTOR]`.
-4. App layout for reports: use `ac.accessAppWindow` in replay mode instead of swapping ini files; the director log lists the window names.
+## Next
+- Spike S1 PASSED on the rig (2026-12-13): the director plays the T1 crash from chase and cockpit for both cars at x1, read back by the game, seen in run 20261213_171022. Report view (D18) works by read-back (names on, wheel shown, desktop switch); the screenshots of that run show other windows, so it has not been seen on screen yet. Rig SDK mismatch: A17.
+1. Maintainer: set up a report desktop in AC (desktop 4 suggested): Basic HUD, Pedals, Realtime (or SubStanding Extended) and standings, large and legible. Then set `[DIRECTOR] desktop` in settings.ini (index 0 to 3; 3 = desktop 4). Currently `desktop = 1` (test).
+2. Claude Code: one replay run while nobody uses the PC, to see wheel and names on screen (MT3); then a fixed 16:9 1920x1080 window via video.ini for replay launches (D18), and larger name tags (`ui.onDriverNameTag` tweaks, verify).
+3. Then spike S3 (OBS recording via obs-websocket) and the package (M3). The director should read `tools/find_incidents.py` output instead of `[DIRECTOR]`.
+- Replay command: `powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay "$env:USERPROFILE\Documents\Assetto Corsa\replay\temp\AC_121226-175516_R_ks_mazda_mx5_cup_vhe_interlagos_acf_gp_lfm.acreplay" -AcDir D:\SteamLibrary\steamapps\common\assettocorsa -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 100 -ShotEvery 3`

@@ -7,7 +7,15 @@ Order follows the milestones in `docs/SPEC.md`: S2 and S5 feed M0 (recorder), S7
 **How:** Read the CSP Lua definitions in `docs/ref/lua-sdk/`. Look at how LFM Auto Report behaves (reference only; do not copy code).
 **Pass:** One scripted run shows both cars from both views.
 **Fallback:** Emulated hotkeys from a helper process.
-**Result:** _not run_
+**Result:** PASS (2026-12-13)
+- What I tried: `app/CrashReport/director.lua`, loaded by `CrashReport.lua` in replay-only mode when settings.ini has `[DIRECTOR] frame >= 0`. It waits 5 s, then plays frames `frame - lead_in` to `frame + tail` four times: chase camera 2 on car A, on car B, cockpit on car A, on car B. It sets the frame every update with `ac.setReplayPosition(start + elapsed / frameMs)` (x1 from real time), focuses with `ac.focusCar`, sets the camera with `ac.setCurrentCamera` / `ac.setCurrentDrivableCamera(Chase2)`, and logs requested vs read-back values. Claude Code opened the real LFM race replay `AC_121226-175516_R_...` (2026-12-12 17:31, 18 cars) with `tools/ac_offline.ps1 -Replay` (D16) on the sim rig, over Remote Desktop (AC at 3840x2160), on the T1 crash the maintainer confirmed (frame 10853, car 0 vs car 10).
+- Evidence (Claude Code's runs on the sim rig; screenshots and director logs in `C:\Development\CrashReport\runs\` and `\director\`):
+  - Run 20261213_171022: all four steps read back the requested car and camera 0.5 s in (`ok: true`); each step played frames 10453 to 11119 in 10.0 s of real time (x1, 15 ms frames). Screenshots at the crash moment show turn 1 at Interlagos with the pack: chase camera on #7 (87 km/h) and on #11 (102 km/h), then cockpit views. The replay holds 93,562 frames, matching the race log's last frame 93,560.
+  - Run 20261213_171919 (with the report view, D18): same result, and AC reported `driverNamesShown` true and `hideSteeringWheel` false, `ac.setCurrentDesktop(1)` returned true (only that desktop's one app visible). Its screenshots show other windows (the maintainer was using the PC), so names and wheel are not yet seen on screen.
+  - The SDK in docs/ref/lua-sdk is newer than the rig's CSP runtime: `sim.currentDesktop` raised "struct state_sim has no member named currentDesktop". Optional fields are now read through pcall.
+- API calls used, all found in docs/ref/lua-sdk/ac_apps/lib.lua and seen working in game: `ac.setReplayPosition`, `ac.focusCar`, `ac.setCurrentCamera`, `ac.setCurrentDrivableCamera`, `ac.setCurrentDesktop`, `ac.getAppWindows`, `ac.error`, `sim.replayFrames`, `.replayCurrentFrame`, `.replayFrameMs`, `.isReplayOnlyMode`, `.focusedCar`, `.cameraMode`, `.driveableCameraMode`, `.hideSteeringWheel`, `.driverNamesShown`. In the SDK but missing at runtime: `sim.currentDesktop`.
+- Not covered: the TAB standings overlay (no API; R5 is met by a standings app visible all the time), whether the cockpit wheel looks right (MT3, by eye), recording (S3).
+- What this changes in docs/SPEC.md or docs/ASSUMPTIONS.md: A15 to A17 added. No helper process needed for replay control (D8). Capture timeline step 1 (TAB) becomes "standings app visible throughout" on the report desktop.
 
 ## S2: Contact logging
 **Question:** Is `ac.onCarCollision` real (third-party summary only), and what does it pass: other car, speed, position?

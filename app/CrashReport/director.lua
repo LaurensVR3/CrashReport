@@ -16,12 +16,23 @@ local VIEWS = {
 local file, steps, current, stepTime, waitTime, status
 local frameMs, firstFrame, lastFrame
 
+-- Some fields in the SDK definitions are missing from the CSP build on the sim rig ('struct state_sim
+-- has no member named currentDesktop', 2026-12-13). Read those through this: missing gives nil.
+local function optional(obj, name)
+  local ok, v = pcall(function() return obj[name] end)
+  if ok then return v end
+  return nil
+end
+
 local function write(line)
   local sim = ac.getSim()
   line.replay_current_frame = sim.replayCurrentFrame
   line.focused_car = sim.focusedCar
   line.camera_mode = tonumber(sim.cameraMode)
   line.drivable_camera = tonumber(sim.driveableCameraMode)
+  line.desktop = optional(sim, 'currentDesktop')
+  line.steering_wheel_hidden = optional(sim, 'hideSteeringWheel')
+  line.driver_names_shown = optional(sim, 'driverNamesShown')
   line.clock_s = os.clock()
   file:write(JSON.stringify(line), '\n')
   file:flush()
@@ -44,9 +55,12 @@ local function appWindows()
   return list
 end
 
--- cfg: output_dir, frame (incident frame in this replay), car_a, car_b, lead_in_s, tail_s
+-- cfg: output_dir, frame (incident frame in this replay), car_a, car_b, lead_in_s, tail_s,
+-- desktop (AC app desktop 0 to 3 with the report layout, -1 = keep the current one)
 function M.start(cfg)
   local sim = ac.getSim()
+  local desktopSet = nil
+  if cfg.desktop >= 0 then desktopSet = ac.setCurrentDesktop(cfg.desktop) end
   local dir = cfg.output_dir .. '\\director'
   io.createDir(dir)
   local path = dir .. '\\' .. os.date('%Y%m%d-%H%M%S') .. '.jsonl'
@@ -65,7 +79,7 @@ function M.start(cfg)
   status = 'director: waiting for the replay to load'
   write({
     type = 'start', config = cfg, replay_frames = sim.replayFrames, replay_frame_ms = frameMs,
-    first_frame = firstFrame, last_frame = lastFrame, cars_count = sim.carsCount,
+    first_frame = firstFrame, last_frame = lastFrame, cars_count = sim.carsCount, desktop_set = desktopSet,
     drivers = { [tostring(cfg.car_a)] = ac.getDriverName(cfg.car_a), [tostring(cfg.car_b)] = ac.getDriverName(cfg.car_b) },
   })
   write({ type = 'app_windows', windows = appWindows() })

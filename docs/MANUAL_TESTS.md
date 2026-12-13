@@ -35,9 +35,9 @@ Claude Code runs the capture itself (`[OBS] record = true`, replay command in `d
 **Paste back:** yes/no: sound plays and sounds right (the replay is stepped per frame), pedal HUD, HUD, Realtime app (selected car highlighted; A20) and driver names visible and legible throughout; wheel visible and not locked in every cockpit view; anything that looks wrong. Also: is your own OBS setup (scenes, canvas) as you left it?
 
 ## MT5: Package
-Claude Code builds it (`tools/make_package.py`, see `docs/HANDOFF.md`); the first one is the T1 crash package in `C:\Development\CrashReport\2026-12-12_vhe_interlagos_race\` on the sim rig.
-1. Open `report.md` next to LFM's report form for that race.
-**Paste back:** does every field map onto the form (Lap number right? the opponent names exactly as in the dropdown?), and is anything missing or wrong.
+Claude Code builds it (`tools/make_package.py`, see `docs/HANDOFF.md`); the first one is the T1 crash video in `C:\Development\CrashReport\2026-12-12_vhe_interlagos_race\` on the sim rig.
+1. File the report (or open the form) for that race with the video and the lines `make_package.py` printed.
+**Paste back:** is the file name right as an upload title (server number as LFM shows it?), is the lap number the one LFM's form expects (A19), and do the names match the opponent dropdown exactly.
 
 ## MT6: Rules acceptance
 Compare the first real package against LFM's example report video. List any rule from `docs/LFM_RULES.md` that is not met.

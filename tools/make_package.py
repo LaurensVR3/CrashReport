@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Build one LFM report package per incident from a director run (milestone M3).
+"""Make the upload-ready video for each incident of a director run (milestone M3).
 
 Usage: python3 tools/make_package.py <incidents.json> <director.jsonl> [-o <out_root>] [--lfm-plus] [--log <race log>]
 
 incidents.json comes from tools/find_incidents.py, director.jsonl is the director's log of the replay run
-that recorded those incidents (app/CrashReport/director.lua with [OBS] record = true). Per incident it writes
-<out_root>/<date>_<track>_<session>/incident-NN_lap-N_<reporter>-vs-<other>/ with incident.mp4 (a copy of
-the OBS recording), report.json and report.md, then runs tools/validate_package.py on it.
-out_root defaults to the folder above the director log's folder (the app's output_dir).
+that recorded those incidents (app/CrashReport/director.lua with [OBS] record = true). Per incident it copies
+the OBS recording to <out_root>/<date>_<track>_<session>/<server> - <reporter> vs <first car hit> - Lap N.mp4,
+named for the upload (D23), and writes the report data the validator checks (report.json, LFM rules) to
+<director folder>/reports/, out of the user's way. out_root defaults to the app's output_dir.
 
-The report stays factual: it names who was involved and leaves the choice of opponent, category, reason
-and the wording of the message to the reporter (D21). It never submits anything.
-Exit code 0 = every package valid, 1 = a package has problems, 2 = bad usage.
+The report data stays factual: it names who was involved and leaves the choice of opponent, category, reason
+and the message to the reporter (D21). It never submits anything.
+Exit code 0 = every video valid, 1 = a video has problems, 2 = bad usage.
 """
 import argparse
 import json
@@ -62,8 +62,19 @@ def director_runs(lines: list[dict]) -> dict[int, dict]:
     return runs
 
 
-def safe(name: str) -> str:
-    return re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-") or "unknown"
+def display(driver: str) -> str:
+    """'#11 | Sam Example' -> '#11 Sam Example'"""
+    return re.sub(r"\s*\|\s*", " ", driver).strip()
+
+
+def file_safe(text: str) -> str:
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "-", text).strip(" .-") or "unknown"
+
+
+def server_id(server_name: str) -> str:
+    """'lowfuelmotorsport.com | 346028|1' -> '346028-1'; the LFM server name's last part."""
+    last = server_name.split(" | ")[-1].strip() if server_name else ""
+    return file_safe(last) if last else ""
 
 
 def clock(seconds: float) -> str:
@@ -72,7 +83,7 @@ def clock(seconds: float) -> str:
 
 
 def build(incidents_path: Path, director_path: Path, out_root: Path | None, lfm_plus: bool,
-          log_override: Path | None = None) -> list[tuple[Path, list[str]]]:
+          log_override: Path | None = None) -> list[tuple[Path, list[str], str]]:
     incidents = json.loads(incidents_path.read_text(encoding="utf-8"))
     header = session_header(log_override or Path(incidents["log"]))
     names = {c["car_index"]: c["driver"] for c in header["cars"]}
@@ -85,21 +96,32 @@ def build(incidents_path: Path, director_path: Path, out_root: Path | None, lfm_
     deadline = started + timedelta(hours=72 if lfm_plus else 48)  # R17
     session = SESSION_NAMES.get(header.get("session_type"), f"session{header.get('session_type')}")
     race_dir = out_root / f"{started.astimezone(timezone.utc):%Y-%m-%d}_{header['track_id']}_{session}"
+    data_dir = director_path.resolve().parent / "reports"
+    server = server_id(header.get("server_name", "")) or header["track_id"]
     frame_ms = header.get("replay_frame_ms", 15)
 
-    results = []
+    results, used = [], set()
     for n, inc in enumerate(incidents["incidents"], start=1):
         run = runs.get(n)
         others = [o["car_index"] for o in inc["other_cars"]]
         lap = inc["lap"] + 1  # the log counts completed laps; LFM's form counts from lap 1 (A19)
-        folder = race_dir / f"incident-{n:02d}_lap-{lap}_{safe(names[player])}-vs-{safe(names[others[0]])}"
-        folder.mkdir(parents=True, exist_ok=True)
+        name = file_safe(f"{server} - {display(names[player])} vs {display(names[others[0]])} - Lap {lap}")
+        video_path = race_dir / f"{name}.mp4"
+        k = 2
+        while str(video_path) in used:  # same names twice in one race: number them
+            video_path, k = race_dir / f"{name} ({k}).mp4", k + 1
+        used.add(str(video_path))
 
         video_file, duration, perspectives = None, None, []
-        if run and run["video"] and Path(run["video"]).is_file():
-            video_file = "incident.mp4"
-            shutil.copyfile(run["video"], folder / video_file)
-            duration = round(validate_package.mp4_duration(folder / video_file), 1)
+        recorded = Path(run["video"]) if run and run["video"] else None
+        if recorded and recorded.is_file():  # move, so no second copy stays in the OBS folder
+            race_dir.mkdir(parents=True, exist_ok=True)
+            if video_path.exists():
+                video_path.unlink()
+            shutil.move(str(recorded), video_path)
+        if recorded and video_path.is_file():  # also when built again after the move
+            video_file = str(video_path)
+            duration = round(validate_package.mp4_duration(video_path), 1)
             t0 = run["rec_start"]
             # Realtime standings, HUD and pedals are on screen for the whole video (D18).
             perspectives.append({"type": "standings", "start_s": 0, "end_s": duration})
@@ -131,38 +153,14 @@ def build(incidents_path: Path, director_path: Path, out_root: Path | None, lfm_
             "video": {"file": video_file or "", "duration_s": duration, "perspectives": perspectives},
             "comment_draft": comment,
         }
-        (folder / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-        (folder / "report.md").write_text(report_md(report, other_names), encoding="utf-8")
-        results.append((folder, validate_package.validate(folder)))
+        data_dir.mkdir(parents=True, exist_ok=True)
+        data_path = data_dir / f"{name}.json"
+        data_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        summary = (f"Lap {lap}, session time {clock(inc['session_time_s'])}; involved: "
+                   + ", ".join(display(o) for o in other_names)
+                   + f"; report by {deadline:%Y-%m-%d %H:%M} UTC")
+        results.append((video_path, validate_package.validate(data_path), summary))
     return results
-
-
-def report_md(r: dict, other_names: list[str]) -> str:
-    inc, video = r["incident"], r["video"]
-    lines = [
-        f"# Incident {inc['id']}: {r['race']['track']}, {r['race']['session_type']}",
-        "",
-        "Fields in the order of LFM's report form. Nothing is submitted; copy each field across.",
-        "",
-        f"- **Lap:** {inc['lap']}",
-        "- **Turn:** unknown, fill in (LFM's turn number)",
-        "- **Report Opponent:** your choice, one of: " + "; ".join(f"`{n}`" for n in other_names),
-        f"- **Reporting Category:** your choice (by lap: {inc['category']})",
-        "- **Reporting Reason:** your choice",
-        f"- **Video:** `{video['file']}` ({video['duration_s']} s): upload, or host unlisted on YouTube/Streamable and paste the link"
-        if video["file"] else "- **Video:** MISSING: the recording failed; see the director log",
-        f"- **Message:** {r['comment_draft']} (edit: brief, objective, from your point of view)",
-        "- **Confirmation:** tick it only after watching the video and checking the guideline",
-        "",
-        f"Session time {clock(inc['session_time_s'])}, replay time {clock(inc['replay_time_s'])}. "
-        f"Report deadline: {r['report_deadline_iso']} (UTC).",
-        "",
-        "## Views in the video",
-    ]
-    for p in video["perspectives"]:
-        car = f" car {p['car_index']}" if "car_index" in p else ""
-        lines.append(f"- {p['start_s']}-{p['end_s']} s: {p['type']}{car}")
-    return "\n".join(lines) + "\n"
 
 
 def main(argv: list[str]) -> int:
@@ -177,8 +175,9 @@ def main(argv: list[str]) -> int:
         ap.print_usage()
         return 2
     ok = True
-    for folder, problems in build(args.incidents, args.director, args.out, args.lfm_plus, args.log):
-        print(("OK       " if not problems else "INVALID  ") + str(folder))
+    for video, problems, summary in build(args.incidents, args.director, args.out, args.lfm_plus, args.log):
+        print(("OK       " if not problems else "INVALID  ") + str(video))
+        print("         " + summary)
         for p in problems:
             print("   -", p)
         ok = ok and not problems

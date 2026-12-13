@@ -13,7 +13,7 @@ After an AC1 race on LFM, build up to N incident report packages (N = 2 free, 3 
 | M0 Recorder | Minimal in-game logger: writes a raw event log for a whole race, aligned to replay time. No UI beyond one status line. | Yes (maintainer records real LFM races) |
 | M1 Analysis | Offline: read recorded logs, detect and rank contacts, write a ranked candidate list with the top N preselected. Pure logic with tests on real recordings. | No |
 | M2 Director + recorder | Replay playback through the required perspectives while OBS records (spikes S1, S3). | Yes |
-| M3 Package | Write `report.md` and `report.json`, run the validator. | No |
+| M3 Package | One upload-ready video per incident, named for the upload; report data for the validator; run the validator (D23). | No |
 
 Replay files from real races are for M2 (and spike S4). Replays are not assumed to hold collision or damage data (Virtual Steward's author says AC replays store no collision information; damage is unconfirmed), so M0 must log what M1 needs on its own. Spike S7 checks what a replay does contain.
 
@@ -37,7 +37,7 @@ Modules (in `app/CrashReport/`):
 | ranker (M1) | Offline first: score contacts and keep the top N. Moves into the app only if it must run in-game. |
 | director | In replay mode, seek to each contact and switch cars and cameras in the required order. |
 | recorder | Start, stop and name OBS recordings. |
-| report | Write `report.md` and `report.json` for each incident. |
+| report | Name each video and write its report data (`tools/make_package.py`, offline for now). |
 | config | Read `settings.ini`. |
 
 ## Flow
@@ -60,12 +60,10 @@ Score = damage taken + speed difference at contact + positions lost in the next 
 ## Output
 ```
 <output_dir>/<YYYY-MM-DD>_<track>_<session>/
-  incident-01_lap-<n>_<driverA>-vs-<driverB>/
-    incident.mp4
-    report.md
-    report.json
+  <server> - <#N reporter> vs <#N first car hit> - Lap <n>.mp4     e.g. 346028-1 - #7 A B vs #11 C D - Lap 1.mp4
+<output_dir>/director/reports/<same name>.json                    report data, for the validator only
 ```
-`report.json` follows `schemas/report.schema.json`. `report.md` lists the fields of the LFM form in the form's order (see `docs/LFM_REPORT_FORM.md`): Lap, Turn (an integer, or "unknown, fill in"), Report Opponent (exact name), Category, Reason, the video file, and the Message (a factual comment from the reporter's point of view). It also shows session time, replay timestamps and the report deadline.
+Only the videos go where the user looks; the name is ready to be the upload's title (maintainer, 2026-12-13). `<server>` is the last part of the LFM server name (`346028|1` becomes `346028-1`; A21). The report data follows `schemas/report.schema.json` (views with times, involved drivers, deadline, a factual message draft). `make_package.py` prints lap, session time, everyone involved and the report deadline for each video. No report.md: the maintainer does not need it (D23).
 
 ## Config keys (`settings.ini`)
 `output_dir` (empty: Documents\CrashReport; logs go to `<output_dir>\logs`), `sample_hz` (M0, default 5), `max_reports` (2 or 3), `lfm_plus` (bool), `lead_in_s`, `tail_s`, `include_free_cam`, `obs_host`, `obs_port`, `obs_password`.

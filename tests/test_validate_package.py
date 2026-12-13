@@ -47,37 +47,45 @@ class ValidatePackageTests(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp)
 
-    def write_package(self, report, seconds=45, extra_video=False):
+    def write_package(self, report, seconds=45):
         make_video(self.tmp / "incident.mp4", seconds)
-        if extra_video:
-            make_video(self.tmp / "second.mp4", 5)
-        (self.tmp / "report.md").write_text("Report", encoding="utf-8")
         (self.tmp / "report.json").write_text(json.dumps(report), encoding="utf-8")
+
+    def check(self, **kw):
+        return validate_package.validate(self.tmp / "report.json", **kw)
 
     def test_valid_package(self):
         self.write_package(good_report())
-        self.assertEqual(validate_package.validate(self.tmp), [])
+        self.assertEqual(self.check(), [])
 
     def test_too_long(self):
         self.write_package(good_report(), seconds=200)
-        problems = validate_package.validate(self.tmp)
+        problems = self.check()
         self.assertTrue(any(p.startswith("R13") for p in problems))
 
     def test_too_long_allowed_for_blue_flag(self):
         self.write_package(good_report(), seconds=200)
-        self.assertEqual(validate_package.validate(self.tmp, blue_flag=True), [])
+        self.assertEqual(self.check(blue_flag=True), [])
 
-    def test_two_videos(self):
-        self.write_package(good_report(), extra_video=True)
-        problems = validate_package.validate(self.tmp)
+    def test_video_missing(self):
+        report = good_report()
+        report["video"]["file"] = str(self.tmp / "gone.mp4")
+        self.write_package(report)
+        problems = self.check()
         self.assertTrue(any(p.startswith("R2") for p in problems))
+
+    def test_video_by_absolute_path(self):
+        report = good_report()
+        report["video"]["file"] = str(self.tmp / "incident.mp4")
+        self.write_package(report)
+        self.assertEqual(self.check(), [])
 
     def test_missing_cockpit(self):
         report = good_report()
         report["video"]["perspectives"] = [p for p in report["video"]["perspectives"]
                                            if not (p["type"] == "cockpit" and p.get("car_index") == 7)]
         self.write_package(report)
-        problems = validate_package.validate(self.tmp)
+        problems = self.check()
         self.assertTrue(any(p.startswith("R9") for p in problems))
 
     def test_standings_must_be_first(self):
@@ -85,26 +93,26 @@ class ValidatePackageTests(unittest.TestCase):
         persp = report["video"]["perspectives"]
         persp[0]["start_s"], persp[0]["end_s"] = 43, 46
         self.write_package(report)
-        problems = validate_package.validate(self.tmp)
+        problems = self.check()
         self.assertTrue(any(p.startswith("R5") for p in problems))
 
     def test_standings_whole_video(self):
         report = good_report()
         report["video"]["perspectives"][0]["end_s"] = 43
         self.write_package(report)
-        self.assertEqual(validate_package.validate(self.tmp), [])
+        self.assertEqual(self.check(), [])
 
     def test_others_involved_without_reported(self):
         report = good_report()
         report["incident"]["drivers"][1]["role"] = "involved"
         self.write_package(report)
-        self.assertEqual(validate_package.validate(self.tmp), [])
+        self.assertEqual(self.check(), [])
 
     def test_reporter_alone(self):
         report = good_report()
         report["incident"]["drivers"] = report["incident"]["drivers"][:1]
         self.write_package(report)
-        problems = validate_package.validate(self.tmp)
+        problems = self.check()
         self.assertTrue(any(p.startswith("R8") for p in problems))
 
     def test_mp4_duration_64bit_header(self):
@@ -112,10 +120,9 @@ class ValidatePackageTests(unittest.TestCase):
         self.assertAlmostEqual(validate_package.mp4_duration(self.tmp / "v.mp4"), 95.0)
 
     def test_unfinished_mp4(self):
-        (self.tmp / "incident.mp4").write_bytes(box(b"ftyp", b"isom" + bytes(4)) + box(b"mdat", bytes(64)))
-        (self.tmp / "report.md").write_text("Report", encoding="utf-8")
         (self.tmp / "report.json").write_text(json.dumps(good_report()), encoding="utf-8")
-        problems = validate_package.validate(self.tmp)
+        (self.tmp / "incident.mp4").write_bytes(box(b"ftyp", b"isom" + bytes(4)) + box(b"mdat", bytes(64)))
+        problems = self.check()
         self.assertTrue(any(p.startswith("R13") for p in problems))
 
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Validate a CrashReport incident package against the LFM rules in docs/LFM_RULES.md.
+"""Validate a CrashReport incident report against the LFM rules in docs/LFM_RULES.md.
 
-Usage: python3 tools/validate_package.py <package_dir> [--blue-flag]
+Usage: python3 tools/validate_package.py <report.json> [--blue-flag]
 
-A package folder holds one video, report.md and report.json.
+report.json (schemas/report.schema.json) describes one incident video: which views it shows when, who is
+involved, and the video file it belongs to. tools/make_package.py writes it next to the director log (D23).
 Exit code 0 = valid, 1 = problems found, 2 = bad usage.
 """
 import json
@@ -62,63 +63,55 @@ def video_duration(path: Path) -> float:
     return float(out)
 
 
-def validate(package: Path, blue_flag: bool = False) -> list[str]:
+def validate(report_json: Path, blue_flag: bool = False) -> list[str]:
     problems: list[str] = []
+    try:
+        data = json.loads(report_json.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"report data unreadable: {exc}"]
 
-    videos = [p for p in package.iterdir() if p.suffix.lower() in VIDEO_EXTS]
-    if len(videos) != 1:
-        problems.append(f"R2: expected exactly 1 video, found {len(videos)}")
-
-    report_md = package / "report.md"
-    if not report_md.is_file() or not report_md.read_text(encoding="utf-8").strip():
-        problems.append("R16: report.md missing or empty")
-
-    report_json = package / "report.json"
-    data = None
-    if not report_json.is_file():
-        problems.append("report.json missing")
-    else:
+    # R2: one report, one video. The report data names its video file (absolute, or next to the report data).
+    name = str(data.get("video", {}).get("file") or "")
+    video = Path(name) if Path(name).is_absolute() else report_json.parent / name
+    if not name or not video.is_file():
+        problems.append(f"R2: video missing ({name or 'none recorded'})")
+    elif video.suffix.lower() not in VIDEO_EXTS:
+        problems.append(f"R2: not a video file: {video.name}")
+    elif not blue_flag:
         try:
-            data = json.loads(report_json.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            problems.append(f"report.json is not valid JSON: {exc}")
-
-    if len(videos) == 1 and not blue_flag:
-        try:
-            seconds = video_duration(videos[0])
+            seconds = video_duration(video)
             if seconds > MAX_SECONDS:
                 problems.append(f"R13: video is {seconds:.1f}s, max is {MAX_SECONDS:.0f}s")
         except (subprocess.CalledProcessError, FileNotFoundError, ValueError) as exc:
             problems.append(f"R13: could not read video duration ({exc})")
 
-    if data is not None:
-        if not str(data.get("comment_draft", "")).strip():
-            problems.append("R16: comment_draft is empty")
-        if not data.get("report_deadline_iso"):
-            problems.append("R17: report_deadline_iso missing")
+    if not str(data.get("comment_draft", "")).strip():
+        problems.append("R16: comment_draft is empty")
+    if not data.get("report_deadline_iso"):
+        problems.append("R17: report_deadline_iso missing")
 
-        persp = data.get("video", {}).get("perspectives", [])
-        if not persp:
-            problems.append("R5: no perspectives listed")
-        else:
-            # R5: the standings app is on screen from the start (whole video, D18) or shown first.
-            if not any(p.get("type") == "standings" and p.get("start_s", -1) == 0 for p in persp):
-                problems.append("R5: standings must be shown from the start of the video")
-            drivers = data.get("incident", {}).get("drivers", [])
-            # The reporter picks who to report (D21), so the package names the reporter and the others involved.
-            if not any(d.get("role") == "reporter" for d in drivers) or len(drivers) < 2:
-                problems.append("R8: need the reporter and at least one other driver")
-            for d in drivers:
-                idx = d.get("car_index")
-                for kind, rule in (("chase_far", "R8"), ("cockpit", "R9")):
-                    if not any(p.get("type") == kind and p.get("car_index") == idx for p in persp):
-                        problems.append(f"{rule}: no {kind} perspective for {d.get('name')} (car {idx})")
+    persp = data.get("video", {}).get("perspectives", [])
+    if not persp:
+        problems.append("R5: no perspectives listed")
+    else:
+        # R5: the standings app is on screen from the start (whole video, D18) or shown first.
+        if not any(p.get("type") == "standings" and p.get("start_s", -1) == 0 for p in persp):
+            problems.append("R5: standings must be shown from the start of the video")
+        drivers = data.get("incident", {}).get("drivers", [])
+        # The reporter picks who to report (D21), so the package names the reporter and the others involved.
+        if not any(d.get("role") == "reporter" for d in drivers) or len(drivers) < 2:
+            problems.append("R8: need the reporter and at least one other driver")
+        for d in drivers:
+            idx = d.get("car_index")
+            for kind, rule in (("chase_far", "R8"), ("cockpit", "R9")):
+                if not any(p.get("type") == kind and p.get("car_index") == idx for p in persp):
+                    problems.append(f"{rule}: no {kind} perspective for {d.get('name')} (car {idx})")
     return problems
 
 
 def main(argv: list[str]) -> int:
     args = [a for a in argv[1:] if not a.startswith("--")]
-    if len(args) != 1 or not Path(args[0]).is_dir():
+    if len(args) != 1 or not Path(args[0]).is_file():
         print(__doc__)
         return 2
     problems = validate(Path(args[0]), blue_flag="--blue-flag" in argv)

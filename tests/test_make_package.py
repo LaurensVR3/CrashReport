@@ -46,14 +46,26 @@ class MakePackageTests(unittest.TestCase):
         director.write_text("\n".join(json.dumps(r) for r in director_log(video)), encoding="utf-8")
         return make_package.build(self.incidents, director, self.tmp / "out", lfm_plus=False)
 
+    def report_data(self, video: Path) -> dict:
+        path = self.tmp / "director" / "reports" / (video.stem + ".json")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def test_names(self):
+        self.assertEqual(make_package.server_id("lowfuelmotorsport.com | 346028|1"), "346028-1")
+        self.assertEqual(make_package.display("#11 | Sam Example"), "#11 Sam Example")
+        self.assertEqual(make_package.file_safe('a/b: "c"?'), "a-b- -c")
+
     def test_t1_crash_package_is_valid(self):
         video = self.tmp / "obs.mp4"
         make_video(video, 95)
-        [(folder, problems)] = self.run_build(video)
+        [(out, problems, summary)] = self.run_build(video)
         self.assertEqual(problems, [])
-        self.assertEqual(folder.parent.name, "2026-12-12_vhe_interlagos_race")
-        self.assertTrue(folder.name.startswith("incident-01_lap-1_Driver-0-vs-Driver-10"), folder.name)
-        report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(out.parent.name, "2026-12-12_vhe_interlagos_race")
+        self.assertEqual(out.name, "example server - Driver 0 vs Driver 10 - Lap 1.mp4")
+        self.assertTrue(out.is_file())
+        self.assertEqual(sorted(p.name for p in out.parent.iterdir()), [out.name])  # only the video for the user
+        self.assertIn("Driver 4", summary)
+        report = self.report_data(out)
         self.assertEqual(report["incident"]["lap"], 1)
         self.assertEqual(report["incident"]["category"], "Causing a collision in Lap 1")
         self.assertEqual(report["report_deadline_iso"], "2026-12-14T16:31:51Z")
@@ -62,23 +74,20 @@ class MakePackageTests(unittest.TestCase):
         self.assertEqual(persp[0], {"type": "standings", "start_s": 0, "end_s": 95.0})
         self.assertEqual(persp[1], {"type": "chase_far", "car_index": 0, "start_s": 1.0, "end_s": 11.0})
         self.assertEqual(persp[-1]["type"], "free_cam")
-        md = (folder / "report.md").read_text(encoding="utf-8")
-        self.assertIn("**Lap:** 1", md)
-        self.assertIn("`Driver 10`", md)
 
     def test_report_text_stays_factual(self):
         make_video(self.tmp / "obs.mp4", 95)
-        [(folder, _)] = self.run_build(self.tmp / "obs.mp4")
-        report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+        [(out, _, _)] = self.run_build(self.tmp / "obs.mp4")
+        report = self.report_data(out)
         text = report["comment_draft"].lower()
         for word in ("fault", "caused", "his fault", "dive", "reckless", "punted"):
             self.assertNotIn(word, text)
         self.assertNotIn("reported", [d["role"] for d in report["incident"]["drivers"]])
 
     def test_failed_recording_marks_video_missing(self):
-        [(folder, problems)] = self.run_build(None)
+        [(out, problems, _)] = self.run_build(None)
         self.assertTrue(any(p.startswith("R2") for p in problems))
-        self.assertIn("MISSING", (folder / "report.md").read_text(encoding="utf-8"))
+        self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":

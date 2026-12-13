@@ -12,6 +12,7 @@ app/CrashReport/settings.ini
 # Reference material you drop in locally (large or licensed)
 docs/ref/lua-sdk/
 docs/ref/*.pdf
+docs/ref/lfm/
 
 # Python / editor
 __pycache__/

@@ -4,7 +4,7 @@ These files are git-ignored (large or not ours to redistribute). Put them here b
 
 | Item | Where to get it | Put it in |
 | --- | --- | --- |
-| LFM AC Reporting Guideline (PDF) | Your copy | `docs/ref/AC_Reporting-Guideline_English.pdf` |
+| LFM AC Reporting Guideline and Code of Conduct (PDFs) | Your copy | `docs/ref/lfm/` |
 | LFM example report video | Link inside the guideline; note the URL in `docs/ref/example-video.txt` | `docs/ref/example-video.txt` |
 | CSP Lua API definitions | Your AC folder after installing CSP: `extension/internal/lua-sdk` (see `docs/DEV_SANDBOX.md`) | `docs/ref/lua-sdk/` |
 | obs-websocket protocol docs | obs-websocket repo, `docs/generated/protocol.md` | `docs/ref/obs-websocket-protocol.md` |

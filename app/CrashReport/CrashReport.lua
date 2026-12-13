@@ -26,13 +26,24 @@ local lastFlag, lastFlagCause, lastReplay, lastSessionOver = nil, nil, nil, nil
 
 local function loadConfig()
   local path = ac.dirname() .. '\\settings.ini'
-  local cfg = { output_dir = '', sample_hz = 5, path = path, found = io.fileExists(path) }
+  local cfg = { output_dir = '', sample_hz = 5, path = path, found = io.fileExists(path), director = nil }
   if cfg.found then
     -- Extended (CSP) format: trims spaces around '=' and strips '; comments'. The Default (AC)
     -- format kept 'output_dir ' with its trailing space as the key, so lookups returned the default.
     local ini = ac.INIConfig.load(path, ac.INIFormat.Extended)
     cfg.output_dir = ini:get('OUTPUT', 'output_dir', '')
     cfg.sample_hz = ini:get('RECORDER', 'sample_hz', 5)
+    -- Spike S1: which incident the director plays in replay mode. frame < 0 means off.
+    local frame = ini:get('DIRECTOR', 'frame', -1)
+    if frame >= 0 then
+      cfg.director = {
+        frame = frame,
+        car_a = ini:get('DIRECTOR', 'car_a', 0),
+        car_b = ini:get('DIRECTOR', 'car_b', 1),
+        lead_in_s = ini:get('CAPTURE', 'lead_in_s', 6),
+        tail_s = ini:get('CAPTURE', 'tail_s', 4),
+      }
+    end
   end
   if cfg.output_dir == '' then
     cfg.output_dir = ac.getFolder(ac.FolderID.Documents) .. '\\CrashReport'
@@ -270,9 +281,16 @@ local function guarded(fn)
   end
 end
 
+local director = nil
+
 local sim0 = ac.getSim()
 if sim0.isReplayOnlyMode then
   status = 'replay mode, not recording'
+  if config.director then
+    config.director.output_dir = config.output_dir
+    director = require('director') -- sibling file, as CSP's own AppShelf app does with require('utils')
+    guarded(director.start)(config.director)
+  end
 else
   guarded(openLog)()
   ac.onCarCollision(-1, guarded(onCollision))
@@ -284,6 +302,11 @@ end
 
 -- TODO(verify): with LAZY = NONE, script.update runs while the app window is closed.
 script.update = guarded(function(dt)
+  if director then
+    director.update(dt)
+    status = director.status() or status
+    return
+  end
   if not log then return end
   local sim = ac.getSim()
 

@@ -23,7 +23,8 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - The player's one logged car-to-car incident, race 17:31, lap 1, 163.9 to 167.5 s (#11, then #4 and #13), is the turn-1 crash the maintainer remembers: the first ground-truth incident for M1 tests. They are not sure about other incidents.
 - Offline AI log for tests: `Z:\CrashReport-recordings\offline-ai\` (Pau, 11 AI).
 
-## Next
-1. Maintainer: replace the app copy on the rig with the symlink (`docs/DEV_SANDBOX.md` step 8), so code changes reach the rig. Note incidents (session, lap, rough time, who) in future races: each one is a test case.
-2. M1 (analysis) waits for the maintainer's go. Detector from samples: damage jump on two cars in the same sample within a few metres. Test inputs: the two Dec 12 race logs (66 and 68 damage jumps) and the Pau log.
-3. Spike S4 before M2: whether the race replay's frames start at 0 while the race log continues from qualifying (A12).
+## Next (plan: spike S1 on the 17:31 T1 crash, then a player-crash finder; approved 2026-12-13)
+1. Maintainer: replace the app copy on the rig with the symlink (disable mod "(Lua app) CrashReport" in CM, then as admin `mklink /D "D:\SteamLibrary\steamapps\common\assettocorsa\apps\lua\CrashReport" "\\Synology\home\Laurens\Development\CrashReport\app\CrashReport"`).
+2. Built, not yet run: `app/CrashReport/director.lua` (replay mode, settings.ini `[DIRECTOR] frame/car_a/car_b`) and `tools/ac_offline.ps1 -Replay`. Run: set `[DIRECTOR] frame = 10917`, `car_a = 0`, `car_b = 10` in settings.ini (frame is a guess: race replay starting at 0, log frames continuing from qualifying), then `ac_offline.ps1 -Replay "$env:USERPROFILE\Documents\Assetto Corsa\replay\temp\AC_121226-175516_R_ks_mazda_mx5_cup_vhe_interlagos_acf_gp_lfm.acreplay" -AcDir D:\SteamLibrary\steamapps\common\assettocorsa -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 150 -ShotEvery 3`. Maintainer is on RDP: try once; if AC fails or shows the wrong screen, run it at the rig. Check the shots and `C:\Development\CrashReport\director\*.jsonl`.
+3. Then: record S1 (and S4 frame offset) with spike-report, D16 in DECISIONS, assumptions, MT3; then `tools/find_incidents.py` + test (plan step 6).
+4. App layout for reports: use `ac.accessAppWindow` in replay mode instead of swapping ini files; the director log lists the window names.

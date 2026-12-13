@@ -12,6 +12,11 @@
 # A track without layouts (e.g. tmm_pau) needs -Layout '', which -File cannot pass; use
 #   powershell -ExecutionPolicy Bypass -Command "& .\tools\ac_offline.ps1 -Track tmm_pau -Layout '' ..."
 #
+# Replay mode (D16): -Replay <file.acreplay> opens a saved replay instead of a session. Give the
+# replay's -Track, -Layout and -Car. The file is copied into Documents\Assetto Corsa\replay if it is
+# not there yet (the original stays). The app's director (settings.ini [DIRECTOR]) then plays it.
+#   powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay <path> -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 120 -ShotEvery 3
+#
 # Output: <OutRoot>\<timestamp>\ with shot_*.png, custom_shaders_patch.log, log.txt, run.txt.
 param(
   [ValidateSet('practice', 'race')] [string] $Session = 'practice',
@@ -22,6 +27,7 @@ param(
   [string] $Track = 'ks_vallelunga',
   [string] $Layout = 'club_circuit',
   [string] $Car = 'ks_mazda_mx5_cup',
+  [string] $Replay = '',               # .acreplay to open instead of a session (D16)
   [string] $AcDir = 'C:\Program Files (x86)\Steam\steamapps\common\assettocorsa',
   [string] $OutRoot = 'C:\Development\CrashReport\runs'
 )
@@ -37,6 +43,16 @@ if ($Session -eq 'practice' -and $Ai -gt 0) { throw 'AI opponents need -Session 
 if (-not (Test-Path "$AcDir\content\tracks\$Track\$Layout")) { throw "Track layout not found: $Track/$Layout" }
 $skins = @(Get-ChildItem "$AcDir\content\cars\$Car\skins" -Directory | Select-Object -ExpandProperty Name)
 if ($skins.Count -eq 0) { throw "Car or skins not found: $Car" }
+
+$replayName = ''
+if ($Replay) {
+  if ($DriveAt -gt 0) { throw 'No drive click in replay mode.' }
+  if (-not (Test-Path $Replay)) { throw "Replay not found: $Replay" }
+  $replayDir = Join-Path $docs 'replay'
+  $replayName = Split-Path $Replay -Leaf   # TODO(verify): race.ini [REPLAY] FILENAME as a bare name in the replay folder
+  $dest = Join-Path $replayDir $replayName
+  if (-not (Test-Path $dest) -or (Get-Item $dest).Length -ne (Get-Item $Replay).Length) { Copy-Item $Replay $dest }
+}
 
 $out = Join-Path $OutRoot (Get-Date -Format 'yyyyMMdd_HHmmss')
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -69,8 +85,8 @@ JUMP_START_PENALTY=0
 ACTIVE=0
 
 [REPLAY]
-ACTIVE=0
-FILENAME=
+ACTIVE=$(if ($replayName) { 1 } else { 0 })
+FILENAME=$replayName
 
 [GHOST_CAR]
 RECORDING=0
@@ -265,7 +281,7 @@ foreach ($f in 'custom_shaders_patch.log', 'log.txt') {
   if (Test-Path $src) { Copy-Item $src $out }
 }
 $summary = @(
-  "session: $Session, ai: $Ai, track: $Track/$Layout, car: $Car"
+  $(if ($replayName) { "replay: $replayName, track: $Track/$Layout" } else { "session: $Session, ai: $Ai, track: $Track/$Layout, car: $Car" })
   "started: $started, ran: $([int]((Get-Date) - $started).TotalSeconds) s, end: $exitedBy"
   $driveNote
   'CSP log lines about CrashReport or Lua errors:'
@@ -276,6 +292,9 @@ if (Test-Path $csp) {
 }
 $summary += 'Race logs written during the run (C:\Development\CrashReport\logs):'
 $summary += Get-ChildItem 'C:\Development\CrashReport\logs' -Filter *.jsonl -ErrorAction SilentlyContinue |
+  Where-Object { $_.LastWriteTime -ge $started } | ForEach-Object { "  $($_.FullName)  $($_.Length) bytes" }
+$summary += 'Director logs written during the run (C:\Development\CrashReport\director):'
+$summary += Get-ChildItem 'C:\Development\CrashReport\director' -Filter *.jsonl -ErrorAction SilentlyContinue |
   Where-Object { $_.LastWriteTime -ge $started } | ForEach-Object { "  $($_.FullName)  $($_.Length) bytes" }
 $summary | Set-Content -Encoding utf8 (Join-Path $out 'run.txt')
 $summary

@@ -29,5 +29,6 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
   T1 crash: log `20261212-173151_vhe_interlagos_s1.jsonl`, replay `Documents\Assetto Corsa\replay\temp\AC_121226-175516_R_ks_mazda_mx5_cup_vhe_interlagos_acf_gp_lfm.acreplay`.
 
 ## Next
-1. Maintainer: watch the T1 video (MT4; sound?) and file it (MT5: file name, lap number A19, server number A21); confirm their own OBS looks as before; say if name tags or apps should be bigger.
-2. Claude Code: one command for the whole flow (log + replay in, packages out; match the replay to the log by time); A19 lap numbering once the maintainer confirms; larger name tags if wanted (`ui.onDriverNameTag`, verify); turn numbers (A2) later.
+1. Maintainer: MT4 passed (video and audio good, 2026-12-13); the video is with fellow stewards for feedback. Still open: file it (MT5: lap number A19, server number A21).
+   Wait for the stewards' feedback before changing the video.
+2. Claude Code (proposed to the maintainer, not yet approved): one command after a race, `tools\\make_videos.ps1`: newest log, matching replay (first saved after the log's start), incidents, recording, named videos; A19 lap numbering once the maintainer confirms; larger name tags if wanted (`ui.onDriverNameTag`, verify); turn numbers (A2) later.

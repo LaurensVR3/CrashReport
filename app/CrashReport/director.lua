@@ -52,41 +52,95 @@ end
 -- for one update after each frame change; every video frame OBS took then showed the cars jumping back
 -- and forth, a ghost when played (issue #2). So the camera goes to the frame set: read position plus
 -- the car's speed per replay frame times the frames the read is behind.
-local follow -- frame, x, z: the read at the last replay frame change; vx, vz: metres per replay frame
-local function placeTopCamera(dt, replayFrame)
-  local body = ac.getCar(carsInView[1]).bodyTransform
-  local me, heading = body.position, body.look
-  local cx, cy, cz = me.x, me.y, me.z
-  local frame = ac.getSim().replayCurrentFrame
-  if not follow then
-    follow = { frame = frame, x = cx, z = cz, vx = 0, vz = 0 }
-  elseif frame ~= follow.frame then
-    local n = frame - follow.frame
-    if n > 0 and n < 5 then
-      follow.vx, follow.vz = (cx - follow.x) / n, (cz - follow.z) / n
-    end
-    follow.frame, follow.x, follow.z = frame, cx, cz
+-- CSP's name tags sit on the read position too, so in this view they jumped instead; they are hidden
+-- here and the app draws each name at the same corrected position (R7 names over cars).
+local follow = {} -- per car: frame, x, z of the read at the last replay frame change; vx, vz per frame
+local labels = {} -- names to draw this frame: { at = vec2 (UI pixels), name = string }
+local tagsHidden, namesHud
+local NAMES_WITHIN_M = 60
+
+local function drawnPosition(i, frame, ahead)
+  local p = ac.getCar(i).bodyTransform.position
+  local f = follow[i]
+  if not f then
+    f = { frame = frame, x = p.x, z = p.z, vx = 0, vz = 0 }
+    follow[i] = f
+  elseif frame ~= f.frame then
+    local n = frame - f.frame
+    if n > 0 and n < 5 then f.vx, f.vz = (p.x - f.x) / n, (p.z - f.z) / n end
+    f.frame, f.x, f.z = frame, p.x, p.z
   end
+  return vec3(p.x + f.vx * ahead, p.y, p.z + f.vz * ahead)
+end
+
+local function placeTopCamera(dt, replayFrame)
+  local sim = ac.getSim()
+  local frame = sim.replayCurrentFrame
   local ahead = math.max(0, math.min(2, replayFrame - frame))
+  local me = drawnPosition(carsInView[1], frame, ahead)
+  local heading = ac.getCar(carsInView[1]).bodyTransform.look
   local r = 0
   for _, i in ipairs(carsInView) do
     local p = ac.getCar(i).bodyTransform.position
-    r = math.max(r, math.min(30, math.sqrt((p.x - cx) ^ 2 + (p.z - cz) ^ 2)))
+    r = math.max(r, math.min(30, math.sqrt((p.x - me.x) ^ 2 + (p.z - me.z) ^ 2)))
   end
   local target = math.min(120, math.max(20, (r + 8) / math.tan(math.rad(TOP_FOV / 2))))
   topHeight = topHeight and topHeight + (target - topHeight) * math.min(1, dt * 2) or target
-  topCam.transform.position = vec3(cx + follow.vx * ahead, cy + topHeight, cz + follow.vz * ahead)
+  topCam.transform.position = vec3(me.x, me.y + topHeight, me.z)
   topCam.transform.look = vec3(0, -1, 0)
   topCam.transform.up = vec3(heading.x, 0, heading.z)
   topCam.fov = TOP_FOV
+  -- Names: just ahead of each car (up the screen), for every car near the reporter. Placed by the same
+  -- numbers as the camera (straight above `me`, heading up), not ui.projectPoint: that used another
+  -- frame's camera and the names jumped a replay frame (measured 2026-12-14).
+  local ui_ = ac.getUI()
+  local w, h = ui_.windowSize.x, ui_.windowSize.y
+  local hx, hz = heading.x, heading.z
+  local hl = math.sqrt(hx * hx + hz * hz)
+  if hl > 0 then hx, hz = hx / hl, hz / hl end
+  local rx, rz = -hz, hx -- screen right (checked on a recorded frame, 2026-12-14)
+  labels = {}
+  for i = 0, sim.carsCount - 1 do
+    local car = ac.getCar(i)
+    if car and car.isConnected then
+      local p = drawnPosition(i, frame, ahead)
+      local dx, dz = p.x - me.x + hx * 3, p.z - me.z + hz * 3
+      if dx * dx + dz * dz < NAMES_WITHIN_M ^ 2 then
+        local scale = (h / 2) / (math.max(1, topHeight + me.y - p.y) * math.tan(math.rad(TOP_FOV / 2)))
+        labels[#labels + 1] = { at = vec2(w / 2 + (dx * rx + dz * rz) * scale, h / 2 - (dx * hx + dz * hz) * scale),
+                                name = ac.getDriverName(i) }
+      end
+    end
+  end
+end
+
+local function drawNames(mode)
+  if mode ~= 'replay' then return end
+  local size = 18
+  for _, l in ipairs(labels) do
+    local at = l.at
+    local box = ui.measureDWriteText(l.name, size)
+    local p1 = vec2(at.x - box.x / 2 - 6, at.y - box.y / 2 - 3)
+    ui.drawRectFilled(p1, vec2(at.x + box.x / 2 + 6, at.y + box.y / 2 + 3), rgbm(0, 0, 0, 0.65), 4)
+    ui.dwriteDrawText(l.name, size, vec2(p1.x + 6, p1.y + 3), rgbm(1, 1, 1, 1))
+  end
+end
+
+local function releaseTop()
+  if topCam then topCam:dispose(); topCam = nil end
+  if tagsHidden then tagsHidden(); tagsHidden = nil end
+  if namesHud then namesHud(); namesHud = nil end
+  labels = {}
 end
 
 local function applyView(step)
   if step.view.top then
     if not topCam then topCam = ac.grabCamera('CrashReport: top view of an incident') end
+    if not tagsHidden then tagsHidden = ui.onDriverNameTag(true, rgbm(0, 0, 0, 0), function() end) end
+    if not namesHud then namesHud = ui.onExclusiveHUD(drawNames) end
     return
   end
-  if topCam then topCam:dispose(); topCam = nil end
+  releaseTop()
   ac.focusCar(step.car)
   ac.setCurrentCamera(step.view.camera)
   if step.view.drivable then ac.setCurrentDrivableCamera(step.view.drivable) end
@@ -121,7 +175,7 @@ local function beginIncident(n)
   end
   steps[#steps + 1] = { car = cars[1], view = { name = 'top', top = true } }
   carsInView = cars
-  current, stepTime, prepared, rec, recWait, topHeight, follow = 0, 0, false, nil, 0, nil, nil
+  current, stepTime, prepared, rec, recWait, topHeight, follow = 0, 0, false, nil, 0, nil, {}
   local drivers = {}
   for _, car in ipairs(cars) do drivers[tostring(car)] = ac.getDriverName(car) end
   write({
@@ -278,9 +332,8 @@ function M.update(dt)
     if current <= #steps then
       applyView(steps[current])
       write({ type = 'step', step = current, car = steps[current].car, view = steps[current].view.name })
-    elseif topCam then
-      topCam:dispose()
-      topCam = nil
+    else
+      releaseTop()
     end
   end
 end

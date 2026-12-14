@@ -14,11 +14,11 @@ You race as usual. Afterwards you open CrashReport from your desktop and press o
 
 ![Recording: progress, time left, hands-off warning](docs/images/recording.png)
 
-**3. Follow the card for each video.** Upload it (YouTube opens with the file ready to drag in and the title copied), open your races on LFM, and copy each field into LFM's report form: lap, the driver to report, the video link and a factual message draft. Come back from YouTube with the video's link copied and CrashReport fills it in for you. Turn on "I submitted this report on LFM" when you are done; the bar at the top of each card shows how far you are.
+**3. Follow the card for each video.** Upload it (YouTube opens with the file ready to drag in and the title copied), open your races on LFM, and copy each field into LFM's report form: lap, the driver to report, the video link and a factual message draft. Come back from YouTube with the video's link copied and CrashReport fills it in for you. Turn on "I submitted this report on LFM" when you are done; the bar at the top of each card shows how far you are. Not reporting one, because it was your own fault or just a racing incident? Say so on its card and CrashReport stops asking about it.
 
 ![A video card: upload, the LFM form fields with copy buttons, the Filed switch](docs/images/report-card.png)
 
-Each video shows the incident with the race standings first, then from every involved car (chase and cockpit views) and from above, with the HUD apps LFM requires on screen:
+Each video shows the incident with the race standings on screen, from every involved car (chase and cockpit views) and then from above with every driver's name over their car, with the HUD apps LFM requires:
 
 ![A frame from a report video (other drivers' names blurred here)](docs/images/video-frame.jpg)
 

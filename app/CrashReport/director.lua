@@ -46,18 +46,36 @@ end
 
 -- Top view: camera above the reporter's car, looking down, its heading up the screen, high enough that
 -- the other involved cars within 30 m are in the frame too (vertical FOV, plus about 8 m of margin).
-local function placeTopCamera(dt)
-  local me = ac.getCar(carsInView[1]).position
+-- AC draws the replay frame ac.setReplayPosition set this update, but the position read here (and
+-- sim.replayCurrentFrame) is still the previous update's frame (measured 2026-12-14: AC drew every 5 ms,
+-- replay frames are 15 ms). A camera on the read position was one frame (about 0.5 m) behind the cars
+-- for one update after each frame change; every video frame OBS took then showed the cars jumping back
+-- and forth, a ghost when played (issue #2). So the camera goes to the frame set: read position plus
+-- the car's speed per replay frame times the frames the read is behind.
+local follow -- frame, x, z: the read at the last replay frame change; vx, vz: metres per replay frame
+local function placeTopCamera(dt, replayFrame)
+  local body = ac.getCar(carsInView[1]).bodyTransform
+  local me, heading = body.position, body.look
   local cx, cy, cz = me.x, me.y, me.z
+  local frame = ac.getSim().replayCurrentFrame
+  if not follow then
+    follow = { frame = frame, x = cx, z = cz, vx = 0, vz = 0 }
+  elseif frame ~= follow.frame then
+    local n = frame - follow.frame
+    if n > 0 and n < 5 then
+      follow.vx, follow.vz = (cx - follow.x) / n, (cz - follow.z) / n
+    end
+    follow.frame, follow.x, follow.z = frame, cx, cz
+  end
+  local ahead = math.max(0, math.min(2, replayFrame - frame))
   local r = 0
   for _, i in ipairs(carsInView) do
-    local p = ac.getCar(i).position
+    local p = ac.getCar(i).bodyTransform.position
     r = math.max(r, math.min(30, math.sqrt((p.x - cx) ^ 2 + (p.z - cz) ^ 2)))
   end
   local target = math.min(120, math.max(20, (r + 8) / math.tan(math.rad(TOP_FOV / 2))))
   topHeight = topHeight and topHeight + (target - topHeight) * math.min(1, dt * 2) or target
-  local heading = ac.getCar(carsInView[1]).look
-  topCam.transform.position = vec3(cx, cy + topHeight, cz)
+  topCam.transform.position = vec3(cx + follow.vx * ahead, cy + topHeight, cz + follow.vz * ahead)
   topCam.transform.look = vec3(0, -1, 0)
   topCam.transform.up = vec3(heading.x, 0, heading.z)
   topCam.fov = TOP_FOV
@@ -103,7 +121,7 @@ local function beginIncident(n)
   end
   steps[#steps + 1] = { car = cars[1], view = { name = 'top', top = true } }
   carsInView = cars
-  current, stepTime, prepared, rec, recWait, topHeight = 0, 0, false, nil, 0, nil
+  current, stepTime, prepared, rec, recWait, topHeight, follow = 0, 0, false, nil, 0, nil, nil
   local drivers = {}
   for _, car in ipairs(cars) do drivers[tostring(car)] = ac.getDriverName(car) end
   write({
@@ -227,7 +245,7 @@ function M.update(dt)
   local pos = firstFrame + stepTime * 1000 / frameMs
   local frame = math.min(math.floor(pos), lastFrame)
   ac.setReplayPosition(frame, pos - math.floor(pos))
-  if step.view.top and topCam then placeTopCamera(dt) end
+  if step.view.top and topCam then placeTopCamera(dt, frame) end
   status = string.format('director: incident %d/%d, step %d/%d, car %d %s, frame %d%s', incidentIndex, #incidents.incidents,
     current, #steps, step.car, step.view.name, frame,
     rec == 'on' and ', recording' or '')

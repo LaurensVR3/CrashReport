@@ -1,0 +1,439 @@
+"""The desktop window's bridge (D31): every call the page (tools/ui) makes, as methods pywebview exposes to
+JavaScript as window.pywebview.api.<name>(). Each returns plain JSON-safe data. The logic lives where it did
+for the tkinter window (D26 to D29): races.py (races, videos, recording), obs_control.py (OBS), checks.py
+(first-run setup). Events during recording go to the page through window.evaluate_js("ui.on(...)").
+
+Names starting with _ are not exposed to the page (pywebview's rule).
+"""
+import base64
+import ctypes
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import webbrowser
+from ctypes import wintypes
+from datetime import datetime, timezone
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+import checks  # noqa: E402
+import make_package  # noqa: E402
+import obs_control  # noqa: E402
+import races  # noqa: E402
+
+YOUTUBE_UPLOAD = "https://www.youtube.com/upload"
+LFM_MY_RACES = "https://lowfuelmotorsport.com/myaccount/myraces"  # where reports are filed (maintainer)
+LFM_AC_GUIDELINE = "https://drive.google.com/file/d/18DJYjeTdA-m0nyrs-yTVDbp9QD4xNTue/view"  # LFM guideline, AC
+OPEN_URLS = {"youtube": YOUTUBE_UPLOAD, "lfm": LFM_MY_RACES, "guideline": LFM_AC_GUIDELINE,
+             "obs": checks.OBS_DOWNLOAD, "cm": checks.CONTENT_MANAGER, "steam": "steam://open/main"}
+SECONDS_PER_INCIDENT, SECONDS_PER_RACE = 110, 60
+URGENT_HOURS = 12
+VIDEO_LINK = re.compile(r"^https?://(www\.|m\.)?(youtube\.com/(watch\?|shorts/|live/)|youtu\.be/|streamable\.com/)\S+$")
+
+
+# --- text --------------------------------------------------------------------------------------------
+def local(dt: datetime) -> str:
+    return dt.astimezone().strftime("%a %d %b %H:%M")
+
+
+def hours_left(deadline: datetime, now: datetime | None = None) -> float:
+    return (deadline - (now or datetime.now(timezone.utc))).total_seconds() / 3600
+
+
+def left(deadline: datetime, now: datetime | None = None) -> str:
+    h = hours_left(deadline, now)
+    return "closed" if h <= 0 else f"{h:.0f} h left" if h >= 1 else f"{h * 60:.0f} min left"
+
+
+def minutes(seconds: float) -> str:
+    return f"about {max(1, round(seconds / 60))} min"
+
+
+def track_name(race: races.Race) -> str:
+    return race.header.get("track_name") or race.header["track_id"]
+
+
+def description(race: races.Race, data: dict, drivers: list[str]) -> str:
+    inc = data["incident"]
+    server = data["race"].get("server_id") or race.server
+    return (f"LFM incident report. {data['race'].get('track', '')}, server {server}, "
+            f"{race.started.astimezone():%Y-%m-%d %H:%M}, lap {inc['lap']}, session time "
+            f"{make_package.clock(inc.get('session_time_s', 0))}. Drivers: {', '.join(drivers)}.")
+
+
+def is_video_link(text: str) -> bool:
+    return bool(VIDEO_LINK.match(text.strip()))
+
+
+# --- clipboard (Win32, stdlib only) --------------------------------------------------------------------
+CF_UNICODETEXT, GMEM_MOVEABLE = 13, 0x0002
+
+
+def _user32():
+    u = ctypes.windll.user32
+    k = ctypes.windll.kernel32
+    u.OpenClipboard.argtypes, u.OpenClipboard.restype = [wintypes.HWND], wintypes.BOOL
+    u.GetClipboardData.argtypes, u.GetClipboardData.restype = [wintypes.UINT], wintypes.HANDLE
+    u.SetClipboardData.argtypes, u.SetClipboardData.restype = [wintypes.UINT, wintypes.HANDLE], wintypes.HANDLE
+    k.GlobalAlloc.argtypes, k.GlobalAlloc.restype = [wintypes.UINT, ctypes.c_size_t], wintypes.HGLOBAL
+    k.GlobalLock.argtypes, k.GlobalLock.restype = [wintypes.HGLOBAL], wintypes.LPVOID
+    k.GlobalUnlock.argtypes, k.GlobalUnlock.restype = [wintypes.HGLOBAL], wintypes.BOOL
+    k.GlobalFree.argtypes, k.GlobalFree.restype = [wintypes.HGLOBAL], wintypes.HGLOBAL
+    return u, k
+
+
+def _open_clipboard(u) -> bool:
+    for _ in range(10):  # another program may hold it for a moment
+        if u.OpenClipboard(None):
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def clipboard_set(text: str) -> bool:
+    u, k = _user32()
+    data = text.encode("utf-16-le") + b"\0\0"
+    if not _open_clipboard(u):
+        return False
+    try:
+        u.EmptyClipboard()
+        handle = k.GlobalAlloc(GMEM_MOVEABLE, len(data))
+        pointer = k.GlobalLock(handle)
+        ctypes.memmove(pointer, data, len(data))
+        k.GlobalUnlock(handle)
+        if not u.SetClipboardData(CF_UNICODETEXT, handle):
+            k.GlobalFree(handle)
+            return False
+        return True
+    finally:
+        u.CloseClipboard()
+
+
+def clipboard_get() -> str:
+    u, k = _user32()
+    if not _open_clipboard(u):
+        return ""
+    try:
+        handle = u.GetClipboardData(CF_UNICODETEXT)
+        if not handle:
+            return ""
+        pointer = k.GlobalLock(handle)
+        try:
+            return ctypes.wstring_at(pointer) if pointer else ""
+        finally:
+            k.GlobalUnlock(handle)
+    finally:
+        u.CloseClipboard()
+
+
+# --- the bridge --------------------------------------------------------------------------------------
+class Api:
+    def __init__(self):
+        if not races.SETTINGS.is_file():
+            shutil.copyfile(races.SETTINGS.with_name("settings.example.ini"), races.SETTINGS)
+        self._window = None
+        self._busy = False
+        self._stop_after_race = False
+        self._races: list[races.Race] = []
+        self._load_settings()
+
+    def _load_settings(self):
+        ini = races.read_settings(races.SETTINGS)
+        self._out = races.output_dir(ini)
+        self._lfm_plus = races.lfm_plus(ini)
+        self._max_reports = races.max_reports(ini)
+        self._setup_done = checks.setup_done(ini)
+        self._replay_dir = races.documents() / "Assetto Corsa" / "replay" / "temp"
+
+    # Data sources; the demo (report_app.pyw --demo) replaces these three.
+    def _list_races(self) -> list:
+        return races.list_races(self._out, self._replay_dir, self._lfm_plus)
+
+    def _videos(self, race) -> list[dict]:
+        return races.videos_of(self._out, race)
+
+    def _thumbnail(self, data: dict) -> Path | None:
+        return races.thumbnail(self._out, data)
+
+    def _emit(self, event: dict):
+        if self._window is not None:
+            self._window.evaluate_js(f"ui.on({json.dumps(event)})")
+
+    def _race(self, race_id: str):
+        return next((r for r in self._races if str(r.log) == race_id), None)
+
+    # --- state -------------------------------------------------------------------------------------
+    def state(self) -> dict:
+        """Everything the page shows outside the video cards."""
+        self._races = [r for r in self._list_races() if r.state != "window closed" or self._videos(r)]
+        rows = []
+        for r in self._races:
+            videos = self._videos(r)
+            filed = sum(1 for v in videos if v.get("filed"))
+            if r.state == "new":
+                badge, tone = f"{len(r.incidents)} to record", "todo"
+            elif videos and filed == len(videos):
+                badge, tone = "All filed", "done"
+            elif videos:
+                badge, tone = (f"{filed} of {len(videos)} filed", "progress") if filed else \
+                    (f"{len(videos)} ready to file", "ready")
+            else:
+                badge, tone = {"no incidents": ("No incidents", "quiet"), "no replay": ("Replay missing", "bad"),
+                               "window closed": ("Closed", "quiet")}.get(r.state, (r.state, "quiet"))
+            closed = hours_left(r.deadline) <= 0
+            rows.append({
+                "id": str(r.log), "track": track_name(r), "when": local(r.started), "server": r.server,
+                "state": r.state, "badge": badge, "tone": tone, "videos": len(videos), "filed": filed,
+                "deadline": local(r.deadline), "left": left(r.deadline),
+                "urgent": tone not in ("done", "quiet") and not closed and hours_left(r.deadline) < URGENT_HOURS,
+                "closed": closed})
+        todo = [r for r in self._races if r.state == "new"]
+        n = sum(len(r.incidents) for r in todo)
+        return {
+            "setup_done": self._setup_done, "lfm_plus": self._lfm_plus, "max_reports": self._max_reports,
+            "busy": self._busy, "races": rows, "status": self._status(),
+            "todo": {"races": len(todo), "incidents": n,
+                     "time": minutes(n * SECONDS_PER_INCIDENT + len(todo) * SECONDS_PER_RACE)},
+        }
+
+    def _status(self) -> list[dict]:
+        items = []
+        if races.find_ac_dir() is None:
+            items.append({"text": "Assetto Corsa not found", "action": "setup", "label": "Setup"})
+        elif not races.running("steam.exe"):
+            items.append({"text": "Steam isn't running", "action": "steam", "label": "Start Steam"})
+        if obs_control.obs_exe() is None:
+            items.append({"text": "OBS isn't installed", "action": "obs", "label": "Get OBS"})
+        return items
+
+    def videos(self, race_id: str) -> dict:
+        """The selected race's video cards, or the reason it has none."""
+        race = self._race(race_id)
+        if race is None:
+            return {"cards": [], "empty": "gone"}
+        videos = self._videos(race)
+        if not videos:
+            return {"cards": [], "empty": race.state}
+        cards = []
+        for n, data in enumerate(videos, start=1):
+            inc = data["incident"]
+            drivers = [make_package.display(d["name"]) for d in inc["drivers"]]
+            server = data["race"].get("server_id") or race.server
+            video = Path(data["video"]["file"])
+            cards.append({
+                "report": data["_path"], "n": n, "of": len(videos), "lap": inc["lap"], "drivers": drivers,
+                "file": str(video), "name": video.name, "has_thumb": self._thumbnail(data) is not None,
+                "server": server, "race_when": local(race.started), "message": data.get("comment_draft", ""),
+                "description": description(race, data, drivers), "title": video.stem,
+                "youtube_url": data["video"].get("youtube_url", ""), "filed": bool(data.get("filed")),
+                "deadline": local(race.deadline), "left": left(race.deadline),
+            })
+        return {"cards": cards, "empty": "", "too_many": len(videos) > self._max_reports,
+                "max_reports": self._max_reports}
+
+    def thumbnail(self, report: str) -> str:
+        """The card's picture as a data: URI (an html= page cannot load files), or ''."""
+        try:
+            data = json.loads(Path(report).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return ""
+        shot = self._thumbnail(data)
+        if shot is None or not shot.is_file():
+            return ""
+        kind = "jpeg" if shot.suffix.lower() in (".jpg", ".jpeg") else "png"
+        return f"data:image/{kind};base64," + base64.b64encode(shot.read_bytes()).decode("ascii")
+
+    # --- a card's fields -----------------------------------------------------------------------------
+    def _report(self, report: str) -> dict:
+        path = Path(report)
+        if path.resolve().parent != (self._out / "director" / "reports").resolve():  # only report data this tool listed
+            raise ValueError("not a report of this tool")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["_path"] = str(path)
+        return data
+
+    def set_link(self, report: str, url: str) -> dict:
+        url = url.strip()
+        if url and not url.startswith(("http://", "https://")):
+            return {"ok": False, "message": "That isn't a link. Copy the video's link from YouTube's Share button."}
+        data = self._report(report)
+        data["video"]["youtube_url"] = url
+        races.save_report(data)
+        return {"ok": True, "message": ""}
+
+    def set_filed(self, report: str, filed: bool) -> dict:
+        data = self._report(report)
+        data["filed"] = bool(filed)
+        races.save_report(data)
+        return {"ok": True}
+
+    # --- actions -----------------------------------------------------------------------------------
+    def copy(self, text: str) -> bool:
+        return clipboard_set(text)
+
+    def clipboard_link(self) -> str:
+        """A video link on the clipboard (for the card the user just uploaded from), or ''."""
+        text = clipboard_get().strip()
+        return text if is_video_link(text) else ""
+
+    def open(self, what: str) -> None:
+        if what in OPEN_URLS:
+            webbrowser.open(OPEN_URLS[what])
+        elif what == "videos":
+            self._out.mkdir(parents=True, exist_ok=True)
+            os.startfile(self._out)
+
+    def _video(self, path: str) -> Path:
+        """A video this tool listed, never any path the page sends."""
+        video = Path(path)
+        for r in self._races:
+            if any(Path(v["video"]["file"]) == video for v in self._videos(r)):
+                return video
+        raise ValueError("not a video of this tool")
+
+    def play(self, path: str) -> None:
+        os.startfile(self._video(path))
+
+    def show_file(self, path: str) -> None:
+        subprocess.Popen(["explorer", "/select,", str(self._video(path))])
+
+    def upload(self, path: str) -> None:
+        """D28: copy the title, select the file in Explorer to drag in, open YouTube's upload page."""
+        video = self._video(path)
+        clipboard_set(video.stem)
+        self.show_file(path)
+        webbrowser.open(YOUTUBE_UPLOAD)
+
+    # --- recording ---------------------------------------------------------------------------------
+    def can_record(self) -> dict:
+        """Before recording: what stands in the way, for the page to explain."""
+        if self._busy:
+            return {"ok": False, "reason": "busy"}
+        if not races.running("steam.exe"):
+            return {"ok": False, "reason": "steam"}
+        if races.running("acs.exe"):
+            return {"ok": False, "reason": "ac_open"}
+        return {"ok": True}
+
+    def make_videos(self) -> dict:
+        return self._start([r for r in self._races if r.state == "new"])
+
+    def redo(self, race_id: str) -> dict:
+        race = self._race(race_id)
+        if race is None:
+            return {"ok": False, "reason": "gone"}
+        if race.state == "window closed" or hours_left(race.deadline) <= 0:
+            return {"ok": False, "reason": "closed"}
+        if race.replay is None:
+            return {"ok": False, "reason": "no_replay"}
+        race.incidents_file, race.incidents = races.load_incidents(self._out, race.log)
+        if not race.incidents:
+            return {"ok": False, "reason": "no_incidents"}
+        return self._start([race])
+
+    def stop_after_race(self) -> None:
+        self._stop_after_race = True
+
+    def _start(self, todo: list) -> dict:
+        check = self.can_record()
+        if not check["ok"]:
+            return check
+        if not todo:
+            return {"ok": False, "reason": "nothing"}
+        self._busy, self._stop_after_race = True, False
+        total_steps = sum(r.steps for r in todo)
+        total_seconds = sum(len(r.incidents) for r in todo) * SECONDS_PER_INCIDENT + len(todo) * SECONDS_PER_RACE
+        threading.Thread(target=self._work, args=(todo, total_steps, total_seconds), daemon=True).start()
+        return {"ok": True, "races": len(todo), "steps": total_steps}
+
+    def _work(self, todo: list, total_steps: int, total_seconds: float):
+        """Background thread: OBS, then one AC launch per race (as in D26/D27, unchanged)."""
+        started_obs, results, errors = None, [], []
+        started_at = time.time()
+
+        def progress(done, text):
+            event = {"type": "progress", "done": done, "total": total_steps, "text": text}
+            if done:
+                elapsed = time.time() - started_at
+                fraction = done / max(1, total_steps)
+                remaining = max(elapsed / fraction * (1 - fraction), 20) if fraction > 0.15 else \
+                    max(total_seconds - elapsed, 30)
+                event["left"] = minutes(remaining) + " left"
+            self._emit(event)
+
+        try:
+            if races.running("obs64.exe"):
+                port, _ = obs_control.prepare_websocket(races.SETTINGS, obs_running=True)
+                if not obs_control.port_open(port):
+                    raise RuntimeError("OBS is open but doesn't answer CrashReport. Close OBS and press the button "
+                                       "again: CrashReport starts it the right way itself.")
+            else:
+                progress(0, "Starting OBS")
+                started_obs = obs_control.start(races.SETTINGS)
+            ac_dir = races.find_ac_dir()
+            base = 0
+            for n, race in enumerate(todo, start=1):
+                if self._stop_after_race:
+                    break
+                prefix = f"Race {n} of {len(todo)}: " if len(todo) > 1 else ""
+
+                def report(done, text, base=base, prefix=prefix):
+                    progress(base + done, prefix + text[:1].upper() + text[1:])
+                try:
+                    results += self._record(race, ac_dir, report)
+                except Exception as exc:  # one race failing must not stop the others
+                    errors.append(f"{track_name(race)}, {local(race.started)}: {exc}")
+                base += race.steps
+        except Exception as exc:
+            errors.append(str(exc))
+            traceback.print_exc()
+        finally:
+            if started_obs is not None:
+                self._emit({"type": "progress", "done": None, "total": total_steps, "text": "Closing OBS"})
+                if not obs_control.stop(started_obs):
+                    errors.append("OBS did not close by itself; close it when you like.")
+            self._busy = False
+            bad = [f"{Path(v).name}: {', '.join(p)}" for v, p, _ in results if p]
+            self._emit({"type": "done", "videos": len(results), "errors": errors + bad})
+            self._bring_to_front()
+
+    def _record(self, race, ac_dir, report) -> list:
+        return races.record_race(race, self._out, ac_dir, self._lfm_plus, report)
+
+    def _bring_to_front(self):
+        if self._window is None:
+            return
+        try:
+            self._window.restore()
+            self._window.show()
+            ctypes.windll.user32.MessageBeep(0x40)  # MB_ICONASTERISK
+        except Exception:  # cosmetic only
+            pass
+
+    def busy(self) -> bool:
+        return self._busy
+
+    # --- setup wizard ------------------------------------------------------------------------------
+    def setup_checks(self) -> list[dict]:
+        return checks.run_all()
+
+    def setup_fix(self, check_id: str) -> dict:
+        try:
+            return {"ok": True, "message": checks.fix(check_id)}
+        except (RuntimeError, OSError, ValueError) as exc:
+            return {"ok": False, "message": str(exc)}
+
+    def set_account(self, lfm_plus: bool) -> None:
+        checks.set_account(races.SETTINGS, bool(lfm_plus))
+        self._load_settings()
+
+    def finish_setup(self) -> None:
+        checks.mark_setup_done(races.SETTINGS)
+        self._load_settings()

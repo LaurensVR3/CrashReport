@@ -16,6 +16,8 @@
 # Report view (D18): for a replay launch only, it shows the steering wheel (video.ini HIDE_STEER=0,
 # LOCK_STEER=0) and names over cars (gameplay.ini DRIVER_NAME_DISPLAYER), and backs up acos.ini
 # (app desktops). All three files are restored afterwards, like race.ini.
+# It turns off AC's motion blur (video.ini [EFFECTS] MOTION_BLUR=0): it only acts in replays, and it
+# showed every car twice in the top view (issue #2).
 # It also runs AC as a 1920x1080 window (16:9 video, our choice for legibility) and fills AC's 4th app
 # desktop (DESK_3) with the apps LFM requires, enlarged: Realtime (standings), Essentials (HUD), Pedals.
 # The director switches to it (settings.ini [DIRECTOR] desktop = 3).
@@ -300,6 +302,7 @@ try {
     Set-IniValue $viewFiles[0] 'ASSETTOCORSA' 'HIDE_STEER' '0'               # R9: wheel visible
     Set-IniValue $viewFiles[0] 'ASSETTOCORSA' 'LOCK_STEER' '0'               # R9: wheel not locked
     Set-IniValue $viewFiles[1] 'DRIVER_NAME_DISPLAYER' 'IS_ACTIVE' '1'       # R7: names over cars, TODO(verify) by screenshot
+    Set-IniValue $viewFiles[0] 'EFFECTS' 'MOTION_BLUR' '0'                   # issue #2: no doubled cars in the top view
     Set-IniValue $viewFiles[0] 'VIDEO' 'WIDTH' '1920'
     Set-IniValue $viewFiles[0] 'VIDEO' 'HEIGHT' '1080'
     Set-IniValue $viewFiles[0] 'VIDEO' 'FULLSCREEN' '0'

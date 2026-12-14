@@ -34,7 +34,7 @@ Each category has its own sub-reasons in the Reporting Reason dropdown. Not capt
 Category suggestion in v1: lap 1 gives "Causing a collision in Lap 1", any other lap gives "Causing a collision". The tool never suggests "Intentional causing a collision" and never fills a reason; the user chooses those. Everything else (flags, defending, chat, unsafe rejoin) is out of v1.
 
 ## Video options
-- **Upload Report Video:** direct upload to LFM storage. The form says Patreon members only, max 3 minutes. Accepts video and image files.
+- **Upload Report Video:** direct upload to LFM storage, LFM+ members only, max 3 minutes. Accepts video and image files.
 - **Enter Video Link:** a link to the hosted video (YouTube/Streamable and so on, per the guideline).
 
 ## What this means for the tool

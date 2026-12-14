@@ -8,7 +8,7 @@ Each rule has an id. The validator and manual tests refer to these ids.
 | --- | --- | --- |
 | R1 | Max 2 reports per race; 3 with LFM+ (stated by the maintainer, not in the PDF). Endurance exception exists; its limit is unknown. | config `max_reports`, ranker |
 | R2 | One incident per report; one video and one link per report. | package layout, validator |
-| R3 | Video is created specifically for the report and hosted on a trustworthy platform (YouTube/Streamable). Raw replay files are not accepted. The form also offers a direct upload for Patreon members (max 3 minutes). | README note; upload is manual in v1 |
+| R3 | Video is created specifically for the report and hosted on a trustworthy platform (YouTube/Streamable). Raw replay files are not accepted. The form also offers a direct upload for LFM+ members (max 3 minutes). | README note; upload is manual in v1 |
 | R4 | Visibility unlisted if possible; watchable without login; not monetised; no live-stream VOD or clips; stays online 14+ days after processing. | manual checklist for the user |
 | R5 | Driver standings overview visible, or shown briefly at the start (TAB). | director, validator (perspective list) |
 | R6 | Pedal-input HUD visible all the time, fully visible and legible. A HUD is required (Basic or a custom HUD). Speedometer optional. | preflight |

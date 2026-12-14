@@ -426,7 +426,7 @@ async function openSetup(at = 0) {
     at = Math.max(0, Math.min(SETUP_STEPS - 1, n));
     sectors.replaceChildren(...Array.from({ length: SETUP_STEPS }, (_, i) =>
       h("div", { class: `sector ${i < at ? "done" : i === at ? "now" : ""}` })));
-    where.textContent = `Step ${at + 1} of ${SETUP_STEPS}`;
+    where.textContent = `Step ${at + 1} of ${SETUP_STEPS}. CrashReport ${S.state.version}`;
     back.classList.toggle("hidden", at === 0);
     next.textContent = at === SETUP_STEPS - 1 ? "Start using CrashReport" : "Next";
     next.onclick = at === SETUP_STEPS - 1

@@ -22,8 +22,8 @@ REPO = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 import find_incidents  # noqa: E402
 import make_package  # noqa: E402
+import paths  # noqa: E402
 
-SETTINGS = REPO / "app" / "CrashReport" / "settings.ini"
 STEPS_PER_CAR = 2  # chase, cockpit (director.lua), plus one top view per incident
 
 
@@ -35,9 +35,9 @@ def documents() -> Path:
     return Path.home() / "Documents"
 
 
-def read_settings(path: Path = SETTINGS) -> configparser.ConfigParser:
+def read_settings(path: Path | None = None) -> configparser.ConfigParser:
     ini = configparser.ConfigParser(inline_comment_prefixes=(";",), strict=False, interpolation=None)
-    ini.read(path, encoding="utf-8")
+    ini.read(path or SETTINGS, encoding="utf-8")
     return ini
 
 
@@ -192,6 +192,10 @@ def find_ac_dir() -> Path | None:
     return None
 
 
+# settings.ini as the in-game app reads it (paths.settings_file).
+SETTINGS = paths.settings_file(find_ac_dir)
+
+
 def running(image: str) -> bool:
     out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {image}", "/NH"], capture_output=True, text=True,
                          creationflags=subprocess.CREATE_NO_WINDOW).stdout
@@ -239,7 +243,7 @@ def record_race(race: Race, out: Path, ac_dir: Path, lfm_plus: bool, on_progress
     car = next(c["car_id"] for c in race.header["cars"] if c["car_index"] == race.header.get("player_car_index", 0))
     director = out / "director"
     start = time.time()
-    cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(TOOLS / "ac_offline.ps1"),
+    cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(paths.AC_OFFLINE),
            "-Replay", str(race.replay), "-Incidents", str(race.incidents_file), "-AcDir", str(ac_dir),
            "-Track", race.header["track_id"], "-Layout", race.header["track_layout"], "-Car", car,
            "-Seconds", str(60 + 150 * len(race.incidents)), "-ShotEvery", "0", "-AppOutput", str(out),

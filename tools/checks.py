@@ -19,9 +19,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import obs_control  # noqa: E402
+import paths  # noqa: E402
 import races  # noqa: E402
 
-APP = races.REPO / "app" / "CrashReport"
+APP = paths.APP_SRC
 CONTENT_MANAGER = "https://assettocorsa.club/content-manager.html"
 OBS_DOWNLOAD = "https://obsproject.com"
 # Content Manager's largest replay size (docs/DEV_SANDBOX.md step 4). TODO(verify): that a full LFM race fits
@@ -190,6 +191,12 @@ def fix(check_id: str) -> str:
         ac = races.find_ac_dir()
         if ac is None:
             raise RuntimeError("Assetto Corsa not found.")
+        if paths.FROZEN:  # CrashReport.exe carries the app (D32); the repo links it (setup.ps1)
+            import install
+            result = install.install_app(ac)
+            if result == "ac running":
+                raise RuntimeError("Close Assetto Corsa first: it has the app loaded.")
+            return "The in-game app is installed."
         return link_app(ac)
     if check_id == "replay":
         fix_replay(replay_ini())

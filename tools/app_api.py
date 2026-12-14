@@ -26,7 +26,9 @@ sys.path.insert(0, str(TOOLS))
 import checks  # noqa: E402
 import make_package  # noqa: E402
 import obs_control  # noqa: E402
+import paths  # noqa: E402
 import races  # noqa: E402
+from version import VERSION  # noqa: E402
 
 YOUTUBE_UPLOAD = "https://www.youtube.com/upload"
 LFM_MY_RACES = "https://lowfuelmotorsport.com/myaccount/myraces"  # where reports are filed (maintainer)
@@ -136,8 +138,9 @@ def clipboard_get() -> str:
 # --- the bridge --------------------------------------------------------------------------------------
 class Api:
     def __init__(self):
-        if not races.SETTINGS.is_file():
-            shutil.copyfile(races.SETTINGS.with_name("settings.example.ini"), races.SETTINGS)
+        if not races.SETTINGS.is_file():  # in the exe, before the in-game app could be installed
+            races.SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(paths.APP_SRC / "settings.example.ini", races.SETTINGS)
         self._window = None
         self._busy = False
         self._stop_after_race = False
@@ -197,7 +200,7 @@ class Api:
         todo = [r for r in self._races if r.state == "new"]
         n = sum(len(r.incidents) for r in todo)
         return {
-            "setup_done": self._setup_done, "lfm_plus": self._lfm_plus, "max_reports": self._max_reports,
+            "version": VERSION, "setup_done": self._setup_done, "lfm_plus": self._lfm_plus, "max_reports": self._max_reports,
             "busy": self._busy, "races": rows, "status": self._status(),
             "todo": {"races": len(todo), "incidents": n,
                      "time": minutes(n * SECONDS_PER_INCIDENT + len(todo) * SECONDS_PER_RACE)},

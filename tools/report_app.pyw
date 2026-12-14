@@ -6,6 +6,10 @@ as one HTML string, so no web server runs and nothing is loaded from the network
 
     pythonw tools\\report_app.pyw            the tool
     pythonw tools\\report_app.pyw --demo     made-up races and drivers (screenshots, trying the window)
+
+As CrashReport.exe (D32) it first installs or updates itself and the in-game app (tools/install.py).
+    CrashReport.exe --uninstall              what Windows' Installed apps > Uninstall runs
+    CrashReport.exe --check-bundle <file>    build check: writes the version and any missing bundled file
 """
 import base64
 import ctypes
@@ -16,6 +20,7 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
+import paths  # noqa: E402
 PYWEBVIEW = "pywebview>=6,<7"
 
 
@@ -41,8 +46,8 @@ def need_webview():
 
 
 def page() -> str:
-    ui = TOOLS / "ui"
-    icon = "data:image/png;base64," + base64.b64encode((TOOLS / "crashreport.png").read_bytes()).decode("ascii")
+    ui = paths.UI
+    icon = "data:image/png;base64," + base64.b64encode(paths.ICON_PNG.read_bytes()).decode("ascii")
     html = (ui / "index.html").read_text(encoding="utf-8")
     # Plain replace, not format(): the CSS and JS are full of braces.
     return (html.replace("/*APP_CSS*/", (ui / "app.css").read_text(encoding="utf-8"))
@@ -74,7 +79,7 @@ def decorate(window, dark: bool):
         user32.LoadImageW.restype = ctypes.c_void_p
         user32.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
         for which, size in ((0, 16), (1, 32)):  # WM_SETICON ICON_SMALL, ICON_BIG
-            icon = user32.LoadImageW(None, str(TOOLS / "crashreport.ico"), 1, size, size, 0x10)  # IMAGE_ICON, LR_LOADFROMFILE
+            icon = user32.LoadImageW(None, str(paths.ICON_ICO), 1, size, size, 0x10)  # IMAGE_ICON, LR_LOADFROMFILE
             if icon:
                 user32.SendMessageW(hwnd, 0x80, which, icon)
         if dark:
@@ -84,7 +89,28 @@ def decorate(window, dark: bool):
         traceback.print_exc()
 
 
+def check_bundle(out: Path) -> int:
+    """For the release build: is everything the exe needs inside it? Writes a report, returns the exit code."""
+    needed = [paths.UI / "index.html", paths.UI / "app.css", paths.UI / "app.js", paths.ICON_ICO, paths.ICON_PNG,
+              paths.AC_OFFLINE, paths.LICENSES, paths.APP_SRC / "manifest.ini", paths.APP_SRC / "settings.example.ini",
+              paths.APP_SRC / "CrashReport.lua", paths.APP_SRC / "director.lua", paths.APP_SRC / "obs.lua"]
+    missing = [str(p) for p in needed if not p.is_file()]
+    if (paths.APP_SRC / "settings.ini").exists():
+        missing.append("settings.ini must not be bundled (it may hold an OBS password)")
+    try:
+        import webview  # noqa: F401
+        import webview.platforms.winforms  # noqa: F401  (pythonnet and WebView2's loader)
+    except Exception as exc:
+        missing.append(f"pywebview: {exc!r}")
+    from version import VERSION
+    out.write_text(f"version {VERSION}\nfrozen {paths.FROZEN}\n" + "".join(f"MISSING {m}\n" for m in missing),
+                   encoding="utf-8")
+    return 1 if missing else 0
+
+
 def main():
+    if "--check-bundle" in sys.argv:
+        sys.exit(check_bundle(Path(sys.argv[sys.argv.index("--check-bundle") + 1])))
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(1)  # sharp text on scaled screens
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CrashReport")  # own taskbar icon
@@ -95,6 +121,19 @@ def main():
     except ImportError:
         need_webview()
     import app_api
+
+    if paths.FROZEN and "--uninstall" in sys.argv:
+        import install
+        install.uninstall()
+        return
+    if paths.FROZEN and "--demo" not in sys.argv:
+        import install
+        import races
+        if not install.install_self():
+            return  # the installed copy was started (or it could not be updated)
+        ac = races.find_ac_dir()
+        if ac is not None:
+            install.install_app(ac)
 
     if "--demo" in sys.argv:
         import demo

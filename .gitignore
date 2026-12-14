@@ -20,3 +20,8 @@ __pycache__/
 .venv/
 .vscode/
 .idea/
+
+# CrashReport.exe build (crashreport.spec)
+/build/
+/dist/
+THIRD_PARTY_LICENSES.txt

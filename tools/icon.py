@@ -72,7 +72,7 @@ def main():
         data += png
     out = Path(__file__).resolve().parent / "crashreport.ico"
     out.write_bytes(header + entries + data)
-    (out.with_suffix(".png")).write_bytes(images[0])  # for tkinter's iconphoto and a preview
+    (out.with_suffix(".png")).write_bytes(images[0])  # the desktop window's header (D31) and a preview
     print(out)
 
 

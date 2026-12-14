@@ -14,9 +14,9 @@ You race as usual. Afterwards you open CrashReport from your desktop and press o
 
 ![Recording: progress, time left, hands-off warning](docs/images/recording.png)
 
-**3. Follow the card for each video.** Upload it (YouTube opens with the file ready to drag in and the title copied), open your races on LFM, and copy each field into LFM's report form: lap, the driver to report, the video link and a factual message draft. Tick "Filed on LFM" when you are done.
+**3. Follow the card for each video.** Upload it (YouTube opens with the file ready to drag in and the title copied), open your races on LFM, and copy each field into LFM's report form: lap, the driver to report, the video link and a factual message draft. Come back from YouTube with the video's link copied and CrashReport fills it in for you. Turn on "I submitted this report on LFM" when you are done; the bar at the top of each card shows how far you are.
 
-![A video card: upload, the LFM form fields with copy buttons, filed tick](docs/images/report-card.png)
+![A video card: upload, the LFM form fields with copy buttons, the Filed switch](docs/images/report-card.png)
 
 Each video shows the incident with the race standings first, then from every involved car (chase and cockpit views) and from above, with the HUD apps LFM requires on screen:
 
@@ -26,7 +26,7 @@ Each video shows the incident with the race standings first, then from every inv
 
 ## What you need
 
-- Windows 10 or 11
+- Windows 10 or 11 (the window uses Microsoft Edge WebView2, which comes with Windows)
 - Assetto Corsa (Steam) with [Custom Shaders Patch](https://acstuff.club/patch/) (tested with CSP 0.2.11), most easily installed with [Content Manager](https://assettocorsa.club/content-manager.html)
 - Replay autosave on: Content Manager > Settings > Assetto Corsa > Miscellaneous (set the replay size to the maximum)
 - [OBS Studio](https://obsproject.com) 28 or newer (tested with 33). CrashReport sets it up and starts it itself.
@@ -42,10 +42,13 @@ Known limits: tracks without a layout are not supported yet, and only races (not
    ```
    powershell -ExecutionPolicy Bypass -File tools\setup.ps1
    ```
-   This creates `app\CrashReport\settings.ini`, links the app into Assetto Corsa (`apps\lua\CrashReport`) and puts a **CrashReport** icon on your desktop.
-3. Race on LFM. Then double-click the desktop icon.
+   This installs the one Python package the window needs ([pywebview](https://github.com/r0x0r/pywebview), BSD license), creates `app\CrashReport\settings.ini`, links the app into Assetto Corsa (`apps\lua\CrashReport`) and puts a **CrashReport** icon on your desktop.
+3. Double-click the desktop icon. The first time, a short setup checks your PC (Assetto Corsa, Custom Shaders Patch, the app, replay autosave, OBS), fixes what it can with one click, and asks whether you have LFM+.
 
-To update: download again (or `git pull`) into the same folder.
+   ![Setup: what your PC needs, with buttons to fix it](docs/images/setup.png)
+4. Race on LFM. Then open CrashReport again.
+
+To update: download again (or `git pull`) into the same folder, and run `tools\setup.ps1` again if the window asks for pywebview.
 
 ## Before you use it
 
@@ -72,7 +75,7 @@ The project is MIT licensed and was built with Claude Code; `CLAUDE.md` holds it
 | Path | What |
 | --- | --- |
 | `app/CrashReport/` | The CSP Lua app: race logger (in race) and replay director (when the tool plays a replay) |
-| `tools/report_app.pyw` | The desktop tool (tkinter). Logic in `tools/races.py` and `tools/obs_control.py` |
+| `tools/report_app.pyw`, `tools/ui/` | The desktop tool: a page (HTML, CSS, JS) in a pywebview window, no web server. Its calls go to `tools/app_api.py`; logic in `tools/races.py`, `tools/obs_control.py` and `tools/checks.py`. `--demo` shows made-up races |
 | `tools/ac_offline.ps1` | Starts AC offline on a replay with the report view, restores the settings afterwards |
 | `tools/find_incidents.py`, `tools/make_package.py`, `tools/validate_package.py` | Find incidents in a race log, name and check the videos |
 | `docs/SPEC.md`, `docs/LFM_RULES.md`, `docs/LFM_REPORT_FORM.md` | What it does and the LFM rules it follows |

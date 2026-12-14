@@ -21,5 +21,8 @@
 | A19 | LFM's form counts laps from 1 (lap 1 = the first lap); the log's `lap_count` counts completed laps, so report lap = lap_count + 1 | Verified (2026-12-13) | Maintainer filed the T1 report: lap 1 was correct |
 | A20 | The stock Realtime app counts as "selected car highlighted" (R7) | Accepted by the maintainer (2026-12-13) | In replay it keeps highlighting the player (#7) while the camera is on #11 (OBS shots); the maintainer judged the stock app fine. SubStanding Extended stays the fallback |
 | A21 | The last part of the LFM server name (`346028|1`) is the race's server number LFM shows (race id, then split) | Verified (2026-12-13) | Maintainer filed the T1 report: 346028-1 was correct |
+| A22 | AC's replay autosave lives in `Documents\Assetto Corsa\cfg\replay.ini` (`[AUTOSAVE] ENABLED`, `RACE`; `[REPLAY] MAX_SIZE_MB`), and 1000 MB or more holds a whole LFM race | File seen on the dev PC 2026-12-14 (26 MB there); the size threshold is a guess (A8, S4) | The setup wizard's Fix sets 2000 MB (CM's maximum per DEV_SANDBOX step 4) and keeps 10 race replays. TODO(verify) on the rig: the value AC and CM accept, and that a full race fits |
+| A23 | Custom Shaders Patch is installed when `dwrite.dll` and `extension\` are in the AC folder | Unverified on a PC without CSP | The setup wizard checks files, not the CSP version |
+| A24 | WebView2's `prefers-color-scheme` follows Windows' app theme | Seen on the dev PC (light) 2026-12-14; dark not yet seen in the real window | Dark was checked in Edge with the same page |
 | A7 | obs-websocket v5 (OBS 28+) is reachable from Lua | Verified (2026-12-13, S3) | Spike S3 |
 | A8 | Autosaved replay covers the full race with all cars | Unverified | Spike S4 |

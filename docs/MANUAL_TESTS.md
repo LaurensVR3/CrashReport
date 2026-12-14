@@ -43,11 +43,19 @@ Claude Code builds it (`tools/make_package.py`, see `docs/HANDOFF.md`); the firs
 **Result (2026-12-13): PASS.** The maintainer filed the T1 report with the desktop tool: lap 1 correct, server 346028-1 correct, driver names match LFM's dropdown.
 
 ## MT7: Desktop tool
-After one or more LFM races on the rig: double-click the CrashReport icon on the desktop (OBS may be open or closed).
-1. Press "Make report videos" and leave the PC alone until it says done.
-2. On a video card, follow steps 1 to 3: upload with "Upload to YouTube" (or LFM's own upload), paste the link, fill LFM's form with the Copy buttons, tick "Filed on LFM".
-3. Close and reopen the tool: the link and the tick are still there.
-**Paste back:** what was unclear or slow, anything you had to type or look up that the tool could have given you, whether lap (A19) and server (A21) matched LFM, and whether the names match LFM's dropdown.
+After one or more LFM races on the rig: run `git pull` (or this branch) and once `powershell -ExecutionPolicy Bypass -File tools\setup.ps1` (it installs pywebview), then double-click the CrashReport icon on the desktop (OBS may be open or closed). The setup wizard opens the first time: see MT8.
+1. Press "Make report videos" in the red strip and leave the PC alone until the progress ring says done. Try closing the window while it records: it must refuse and say why.
+2. On a video card, follow steps 1 to 3: "Upload to YouTube", upload, copy the video's link on YouTube and switch back to CrashReport: the link must fill in by itself ("Pasted from your clipboard and saved"). Fill LFM's form with the Copy buttons and the driver chips, then turn on "I submitted this report on LFM": the card folds and the race's badge counts it.
+3. Close and reopen the tool: the link and the switch are still there.
+4. Switch Windows to dark mode (Settings > Personalization > Colors > app mode) and reopen: the window and its title bar are dark (A24).
+**Paste back:** what was unclear or slow, anything you had to type or look up that the tool could have given you, whether lap (A19) and server (A21) matched LFM, whether the names match LFM's dropdown, and a screenshot of a card.
+
+## MT8: Setup wizard
+On a PC where something is missing (the rig, after turning replay autosave off in Content Manager; or a fresh PC): open CrashReport. The first time it shows the setup wizard (afterwards: the Setup button).
+1. Step 2 "Check your PC": every row matches the PC. Press "Fix it" on Replay autosave with AC closed: the row turns green, and `Documents\Assetto Corsa\cfg\replay.ini.crashreport-setup-backup` holds the old file. Open Content Manager > Settings > Assetto Corsa > Miscellaneous: autosave is on and the size shows 2000 MB (A22).
+2. Step 3: pick LFM or LFM+; `app\CrashReport\settings.ini` gets `lfm_plus` and `max_reports` to match, and the races' "h left" changes accordingly.
+3. Finish: reopening the tool no longer shows the wizard.
+**Paste back:** the check rows as shown (a screenshot), what Content Manager shows for the replay settings, and anything in the wizard that was unclear.
 
 ## MT6: Rules acceptance
 Compare the first real package against LFM's example report video. List any rule from `docs/LFM_RULES.md` that is not met.

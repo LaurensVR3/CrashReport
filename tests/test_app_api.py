@@ -95,6 +95,21 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn("_path", saved)
         self.assertEqual(self.api.state()["races"][0]["badge"], "All filed")
 
+    def test_not_reported(self):
+        state = self.api.state()
+        card = self.api.videos(state["races"][0]["id"])["cards"][0]
+        self.assertFalse(self.api.set_not_reported(card["report"], "their fault")["ok"])
+        self.api.set_filed(card["report"], True)
+        self.assertTrue(self.api.set_not_reported(card["report"], "racing incident")["ok"])
+        saved = json.loads(self.report.read_text(encoding="utf-8"))
+        self.assertEqual((saved["filed"], saved["not_reported"]), (False, "racing incident"))
+        self.assertEqual(self.api.state()["races"][0]["badge"], "All done")
+        self.assertEqual(self.api.videos(state["races"][0]["id"])["cards"][0]["not_reported"], "racing incident")
+        self.api.set_not_reported(card["report"], "")
+        saved = json.loads(self.report.read_text(encoding="utf-8"))
+        self.assertNotIn("not_reported", saved)
+        self.assertEqual(self.api.state()["races"][0]["badge"], "1 ready to file")
+
     def test_only_its_own_files(self):
         self.api.state()
         other = self.tmp / "elsewhere.json"

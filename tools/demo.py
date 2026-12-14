@@ -82,7 +82,13 @@ class DemoApi(app_api.Api):
         return {"ok": True, "message": ""}
 
     def set_filed(self, report, filed):
-        self._report(report)["filed"] = bool(filed)
+        app_api.set_done(self._report(report), filed=filed)
+        return {"ok": True}
+
+    def set_not_reported(self, report, reason):
+        if reason not in app_api.NOT_REPORTED:
+            return {"ok": False}
+        app_api.set_done(self._report(report), not_reported=reason)
         return {"ok": True}
 
     def play(self, path):

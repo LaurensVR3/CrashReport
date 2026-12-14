@@ -68,6 +68,7 @@
       }
     },
     "comment_draft": { "type": "string", "minLength": 1 },
-    "filed": { "type": "boolean", "description": "the user ticked 'Filed on LFM' in the desktop tool" }
+    "filed": { "type": "boolean", "description": "the user ticked 'Filed on LFM' in the desktop tool" },
+    "not_reported": { "enum": ["my fault", "racing incident"], "description": "the user chose not to report this video, and why (D33)" }
   }
 }

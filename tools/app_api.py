@@ -37,6 +37,18 @@ OPEN_URLS = {"youtube": YOUTUBE_UPLOAD, "lfm": LFM_MY_RACES, "guideline": LFM_AC
              "obs": checks.OBS_DOWNLOAD, "cm": checks.CONTENT_MANAGER, "steam": "steam://open/main"}
 SECONDS_PER_INCIDENT, SECONDS_PER_RACE = 110, 60
 URGENT_HOURS = 12
+NOT_REPORTED = ("", "my fault", "racing incident")  # "" undoes it
+
+
+def set_done(data: dict, filed: bool = False, not_reported: str = "") -> None:
+    """A video is filed, or not reported for the user's reason, or neither: never both."""
+    data["filed"] = bool(filed) and not not_reported
+    if not_reported:
+        data["not_reported"] = not_reported
+    else:
+        data.pop("not_reported", None)
+
+
 VIDEO_LINK = re.compile(r"^https?://(www\.|m\.)?(youtube\.com/(watch\?|shorts/|live/)|youtu\.be/|streamable\.com/)\S+$")
 
 
@@ -180,12 +192,13 @@ class Api:
         for r in self._races:
             videos = self._videos(r)
             filed = sum(1 for v in videos if v.get("filed"))
+            done = sum(1 for v in videos if v.get("filed") or v.get("not_reported"))
             if r.state == "new":
                 badge, tone = f"{len(r.incidents)} to record", "todo"
-            elif videos and filed == len(videos):
-                badge, tone = "All filed", "done"
+            elif videos and done == len(videos):
+                badge, tone = ("All filed" if filed == done else "All done"), "done"
             elif videos:
-                badge, tone = (f"{filed} of {len(videos)} filed", "progress") if filed else \
+                badge, tone = (f"{done} of {len(videos)} done", "progress") if done else \
                     (f"{len(videos)} ready to file", "ready")
             else:
                 badge, tone = {"no incidents": ("No incidents", "quiet"), "no replay": ("Replay missing", "bad"),
@@ -236,9 +249,10 @@ class Api:
                 "server": server, "race_when": local(race.started), "message": data.get("comment_draft", ""),
                 "description": description(race, data, drivers), "title": video.stem,
                 "youtube_url": data["video"].get("youtube_url", ""), "filed": bool(data.get("filed")),
-                "deadline": local(race.deadline), "left": left(race.deadline),
+                "not_reported": data.get("not_reported", ""), "deadline": local(race.deadline), "left": left(race.deadline),
             })
-        return {"cards": cards, "empty": "", "too_many": len(videos) > self._max_reports,
+        reporting = sum(1 for v in videos if not v.get("not_reported"))
+        return {"cards": cards, "empty": "", "too_many": reporting > self._max_reports,
                 "max_reports": self._max_reports}
 
     def thumbnail(self, report: str) -> str:
@@ -273,7 +287,16 @@ class Api:
 
     def set_filed(self, report: str, filed: bool) -> dict:
         data = self._report(report)
-        data["filed"] = bool(filed)
+        set_done(data, filed=filed)
+        races.save_report(data)
+        return {"ok": True}
+
+    def set_not_reported(self, report: str, reason: str) -> dict:
+        """The user's own choice not to report this video (issue #1; D33). The tool never decides fault."""
+        if reason not in NOT_REPORTED:
+            return {"ok": False}
+        data = self._report(report)
+        set_done(data, not_reported=reason)
         races.save_report(data)
         return {"ok": True}
 

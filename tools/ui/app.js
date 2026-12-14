@@ -185,26 +185,27 @@ function redoRace(race) {
 }
 
 // --- a video card ------------------------------------------------------------------------------------
+const isDone = (c) => c.filed || !!c.not_reported;
 function stage(c) {
-  if (c.filed) return 3;
+  if (isDone(c)) return 3;
   return c.youtube_url ? 2 : 1;
 }
 
 function card(c) {
   const at = stage(c);
-  const folded = c.filed && !S.unfolded.has(c.report);
-  const el = h("article", { class: `card${folded ? " folded" : ""}`, "data-report": c.report });
+  const folded = isDone(c) && !S.unfolded.has(c.report);
+  const el = h("article", { class: `card${folded ? " folded" : ""}${c.not_reported ? " skipped" : ""}`, "data-report": c.report });
   const names = ["Upload", "Report on LFM", "Filed"];
-  const cls = (i) => (i + 1 < at || (c.filed && i === 2) ? "done" : i + 1 === at ? "now" : "");
+  const cls = (i) => (i + 1 < at || (isDone(c) && i === 2) ? "done" : i + 1 === at ? "now" : "");
   el.append(h("div", { class: "sectors" }, names.map((_, i) => h("div", { class: `sector ${cls(i)}` }))));
 
   const vs = [];
   c.drivers.forEach((d, i) => { if (i) vs.push(h("span", { class: "and" }, i === 1 ? "and" : "+")); vs.push(plate(d)); });
   const head = h("div", { class: "card-head", title: folded ? "Show this video's steps" : null,
-    onclick: () => { if (!c.filed) return; S.unfolded.has(c.report) ? S.unfolded.delete(c.report) : S.unfolded.add(c.report); el.replaceWith(card(c)); } },
+    onclick: () => { if (!isDone(c)) return; S.unfolded.has(c.report) ? S.unfolded.delete(c.report) : S.unfolded.add(c.report); el.replaceWith(card(c)); } },
   h("div", { class: "lap" }, h("small", {}, `Video ${c.n} of ${c.of}`), `Lap ${c.lap}`),
   h("div", { class: "vs" }, vs),
-  folded ? h("span", { class: "fold-hint" }, "Filed") :
+  folded ? h("span", { class: "fold-hint" }, c.filed ? "Filed" : `Not reporting: ${c.not_reported}`) :
     h("div", { class: "steps-legend" }, names.map((n, i) => h("span", { class: cls(i) }, n))));
   el.append(head);
 
@@ -319,15 +320,32 @@ function stepFiled(c, at) {
     onclick: () => toggleFiled(c), onkeydown: (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleFiled(c); } } },
   h("div", { class: "switch" }),
   h("div", {}, h("strong", {}, "I submitted this report on LFM"), h("span", {}, `Report by ${c.deadline} (${c.left})`)));
-  return step(3, at, "Mark it filed", box);
+  // issue #1, D33: the user may decide not to report it; the tool never decides fault
+  const skip = h("div", { class: "skip" }, h("span", {}, "Not reporting this one?"),
+    [["my fault", "It was my fault"], ["racing incident", "Racing incident"]].map(([reason, label]) =>
+      h("button", { class: `btn small${c.not_reported === reason ? " on" : ""}`, "aria-pressed": String(c.not_reported === reason),
+        onclick: () => setNotReported(c, c.not_reported === reason ? "" : reason) }, label)));
+  return step(3, at, "Mark it done", box, skip);
 }
 
 async function toggleFiled(c) {
   await call("set_filed", c.report, !c.filed);
   c.filed = !c.filed;
+  c.not_reported = "";
+  doneChanged(c, c.filed ? "Marked as filed" : null);
+}
+
+async function setNotReported(c, reason) {
+  await call("set_not_reported", c.report, reason);
+  c.not_reported = reason;
+  c.filed = false;
+  doneChanged(c, reason ? "Not reporting this one" : null);
+}
+
+async function doneChanged(c, message) {
   S.unfolded.delete(c.report);
   rerenderCard(c, null);
-  if (c.filed) toast("Marked as filed");
+  if (message) toast(message);
   const st = await call("state");
   S.state = st;
   renderRaces();
@@ -399,7 +417,7 @@ const ui = {
           h("ul", { class: "errors" }, ev.errors.map((e) => h("li", {}, e))),
           h("p", {}, "The newest file in Documents\\CrashReport\\director lists what CrashReport did.")]);
       } else if (ev.videos) {
-        dialog(`${plural(ev.videos, "video")} ready`, [h("p", {}, "Watch each one, then follow its card: upload it, report it on LFM, mark it filed.")]);
+        dialog(`${plural(ev.videos, "video")} ready`, [h("p", {}, "Watch each one, then follow its card: upload it, report it on LFM, mark it filed. Not reporting one? Say so on its card.")]);
       }
       refresh(true);
     }

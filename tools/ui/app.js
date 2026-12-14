@@ -274,7 +274,7 @@ function stepUpload(c, at) {
       h("button", { class: "btn", onclick: () => { S.uploadFor = c.report; api().upload(c.file); } }, icon("upload"), "Upload to YouTube"),
       copyButton(c.description, "Copy description")),
     field, state,
-    h("div", { class: "aside" }, "No YouTube? If LFM's form offers Upload Report Video (Patreon, up to 3 min), drag the file in there instead."));
+    h("div", { class: "aside" }, "No YouTube? If LFM's form offers Upload Report Video (LFM+, up to 3 min), drag the file in there instead."));
 }
 
 function syncLink(c) {

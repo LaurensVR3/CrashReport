@@ -158,7 +158,7 @@ def run_all() -> list[dict]:
         rows.append({"id": "csp", "ok": csp, "title": "Custom Shaders Patch",
                      "detail": "Installed." if csp else "Not installed. Install it with Content Manager "
                                                         "(Settings > Custom Shaders Patch).",
-                     **({} if csp else {"link": {"label": "Get Content Manager", "url": CONTENT_MANAGER}})})
+                     **({} if csp else {"link": {"label": "Get Content Manager", "open": "cm"}})})
         linked = app_linked(ac)
         rows.append({"id": "app", "ok": linked, "title": "CrashReport app in the game",
                      "detail": "Installed: it records your races." if linked else
@@ -181,7 +181,7 @@ def run_all() -> list[dict]:
     rows.append({"id": "obs", "ok": obs is not None, "title": "OBS Studio",
                  "detail": "Installed. CrashReport sets it up and starts it itself." if obs else
                  "Not installed. CrashReport uses it to record the videos (free).",
-                 **({} if obs else {"link": {"label": "Get OBS", "url": OBS_DOWNLOAD}})})
+                 **({} if obs else {"link": {"label": "Get OBS", "open": "obs"}})})
     return rows
 
 

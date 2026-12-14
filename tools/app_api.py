@@ -241,7 +241,7 @@ class Api:
     def thumbnail(self, report: str) -> str:
         """The card's picture as a data: URI (an html= page cannot load files), or ''."""
         try:
-            data = json.loads(Path(report).read_text(encoding="utf-8"))
+            data = self._report(report)
         except (OSError, ValueError):
             return ""
         shot = self._thumbnail(data)

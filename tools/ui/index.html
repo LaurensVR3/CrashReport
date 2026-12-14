@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrashReport</title>
+<!-- report_app.pyw inlines app.css, app.js and the icon here (D31: no web server, no file:// loads). -->
+<style>/*APP_CSS*/</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <img src="{{ICON}}" alt="">
+    <span class="brand">CrashReport</span>
+    <span class="spacer"></span>
+    <div class="status" id="status"></div>
+    <button class="btn quiet small" id="open-videos">Videos folder</button>
+    <button class="btn quiet small" id="open-setup">Setup</button>
+  </header>
+  <section class="todo hidden" id="todo"></section>
+  <div class="body">
+    <nav class="races" id="races" aria-label="Your races"></nav>
+    <main class="main" id="main"><div class="main-inner" id="race"></div></main>
+  </div>
+</div>
+<div id="layer"></div>
+<script>/*APP_JS*/</script>
+</body>
+</html>

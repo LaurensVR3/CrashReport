@@ -30,25 +30,21 @@ Each video shows the incident with the race standings first, then from every inv
 - Assetto Corsa (Steam) with [Custom Shaders Patch](https://acstuff.club/patch/) (tested with CSP 0.2.11), most easily installed with [Content Manager](https://assettocorsa.club/content-manager.html)
 - Replay autosave on: Content Manager > Settings > Assetto Corsa > Miscellaneous (set the replay size to the maximum)
 - [OBS Studio](https://obsproject.com) 28 or newer (tested with 33). CrashReport sets it up and starts it itself.
-- [Python 3.11 or newer](https://www.python.org/downloads/) from python.org, with "Add python.exe to PATH" ticked
 - A YouTube account for uploading (unlisted videos), or LFM's own video upload if your account has it
 
 Known limits: tracks without a layout are not supported yet, and only races (not qualifying) are handled.
 
 ## Install
 
-1. Download this repository (green **Code** button > **Download ZIP**, then unzip, or `git clone`) to a folder on a local drive, for example `C:\CrashReport`.
-2. Open PowerShell in that folder and run once:
-   ```
-   powershell -ExecutionPolicy Bypass -File tools\setup.ps1
-   ```
-   This installs the one Python package the window needs ([pywebview](https://github.com/r0x0r/pywebview), BSD license), creates `app\CrashReport\settings.ini`, links the app into Assetto Corsa (`apps\lua\CrashReport`) and puts a **CrashReport** icon on your desktop.
-3. Double-click the desktop icon. The first time, a short setup checks your PC (Assetto Corsa, Custom Shaders Patch, the app, replay autosave, OBS), fixes what it can with one click, and asks whether you have LFM+.
+1. **[Download CrashReport.exe](../../releases/latest/download/CrashReport.exe)** (from the [latest release](../../releases/latest)).
+2. Double-click it. Windows may say **"Windows protected your PC"**, because the file is not code-signed (yet): click **More info**, then **Run anyway**.
+3. That's it: CrashReport installs itself (no admin needed), puts the in-game app into Assetto Corsa and a **CrashReport** icon on your desktop and in the Start menu. The downloaded file can go.
+4. The first time, a short setup checks your PC (Assetto Corsa, Custom Shaders Patch, the app, replay autosave, OBS), fixes what it can with one click, and asks whether you have LFM+.
 
    ![Setup: what your PC needs, with buttons to fix it](docs/images/setup.png)
-4. Race on LFM. Then open CrashReport again.
+5. Race on LFM. Then open CrashReport from the desktop icon.
 
-To update: download again (or `git pull`) into the same folder, and run `tools\setup.ps1` again if the window asks for pywebview.
+To update, download the new `CrashReport.exe` and double-click it; your settings stay. To remove it: Windows Settings > Apps > Installed apps > CrashReport > Uninstall (your race logs and videos in `Documents\CrashReport` stay).
 
 ## Before you use it
 
@@ -63,7 +59,7 @@ To update: download again (or `git pull`) into the same folder, and run `tools\s
 This is early, and the best way to make it better is to hear how it works for you. **Please [open an issue](../../issues/new/choose)** for anything: a bug, a confusing step, a video LFM rejected, a missing feature, or just "it worked on my setup". Useful to include:
 
 - what you did and what happened (a screenshot helps),
-- your Windows, CSP, OBS and Python versions,
+- your Windows, CSP, OBS and CrashReport versions (the version is at the bottom of the setup),
 - for a failed recording: the newest file in `Documents\CrashReport\director\` (it lists what the tool did).
 
 Please don't post other drivers' names, race logs or your OBS password in public issues.
@@ -71,6 +67,8 @@ Please don't post other drivers' names, race logs or your OBS password in public
 ## For developers
 
 The project is MIT licensed and was built with Claude Code; `CLAUDE.md` holds its working rules.
+
+To run from source instead of the exe: install [Python 3.11 or newer](https://www.python.org/downloads/) (tick "Add python.exe to PATH"), clone this repository to a local drive, and run once `powershell -ExecutionPolicy Bypass -File tools\setup.ps1`. It installs [pywebview](https://github.com/r0x0r/pywebview), creates `app\CrashReport\settings.ini`, links the app folder into Assetto Corsa (so changes need no copying) and makes the desktop icon. To build the exe: `pip install "pyinstaller==6.19.*" "pywebview==6.1"`, `python tools/collect_licenses.py`, `pyinstaller crashreport.spec`. A tag `vX.Y.Z` builds and publishes a release.
 
 | Path | What |
 | --- | --- |

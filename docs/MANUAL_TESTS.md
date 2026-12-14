@@ -57,5 +57,13 @@ On a PC where something is missing (the rig, after turning replay autosave off i
 3. Finish: reopening the tool no longer shows the wizard.
 **Paste back:** the check rows as shown (a screenshot), what Content Manager shows for the replay settings, and anything in the wizard that was unclear.
 
+## MT9: CrashReport.exe install, update, uninstall
+On the rig, with AC closed. The rig's AC app folder is a symlink to the repo, which the exe leaves alone; to test the real install, delete that link first (only the link goes; the repo keeps the files) and after step 4 run `powershell -ExecutionPolicy Bypass -File tools\setup.ps1` to link it again.
+1. Download `CrashReport.exe` from the GitHub release (or the workflow artifact) and double-click it in Downloads. SmartScreen: More info > Run anyway. The window opens with the setup wizard. There is a CrashReport icon on the desktop and in the Start menu, and CrashReport is in Settings > Apps > Installed apps. `<AC>\apps\lua\CrashReport` holds the app with a `settings.ini`.
+2. Finish the wizard (LFM or LFM+), then race offline or online once: a race log appears and the race shows in the window.
+3. Update: run the same or a newer `CrashReport.exe` from Downloads again. It opens normally, and `settings.ini` still has your choices.
+4. Uninstall from Installed apps: it asks first, then says it is removed. The icons, the Installed apps entry, `%LOCALAPPDATA%\Programs\CrashReport` and the in-game app are gone; `Documents\CrashReport` is still there.
+**Paste back:** what SmartScreen and your antivirus showed (A25), anything unclear, and a screenshot of the first window.
+
 ## MT6: Rules acceptance
 Compare the first real package against LFM's example report video. List any rule from `docs/LFM_RULES.md` that is not met.

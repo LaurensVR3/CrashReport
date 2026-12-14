@@ -24,5 +24,7 @@
 | A22 | AC's replay autosave lives in `Documents\Assetto Corsa\cfg\replay.ini` (`[AUTOSAVE] ENABLED`, `RACE`; `[REPLAY] MAX_SIZE_MB`), and 1000 MB or more holds a whole LFM race | File seen on the dev PC 2026-12-14 (26 MB there); the size threshold is a guess (A8, S4) | The setup wizard's Fix sets 2000 MB (CM's maximum per DEV_SANDBOX step 4) and keeps 10 race replays. TODO(verify) on the rig: the value AC and CM accept, and that a full race fits |
 | A23 | Custom Shaders Patch is installed when `dwrite.dll` and `extension\` are in the AC folder | Unverified on a PC without CSP | The setup wizard checks files, not the CSP version |
 | A24 | WebView2's `prefers-color-scheme` follows Windows' app theme | Seen on the dev PC (light) 2026-12-14; dark not yet seen in the real window | Dark was checked in Edge with the same page |
+| A25 | An unsigned PyInstaller onefile exe is only warned about (SmartScreen "unknown publisher"), not blocked or quarantined by Windows Defender | Assumed | Not tested on a PC that downloads it from GitHub; MT9 asks. If antivirus flags it: build onedir, or sign it (D32 leaves signing for later) |
+| A26 | Every Windows 10/11 PC that runs AC has the WebView2 runtime | Assumed | Part of Windows 11 and of current Windows 10 updates. Without it pywebview cannot open the window; then the user installs Microsoft's Evergreen WebView2 runtime |
 | A7 | obs-websocket v5 (OBS 28+) is reachable from Lua | Verified (2026-12-13, S3) | Spike S3 |
 | A8 | Autosaved replay covers the full race with all cars | Unverified | Spike S4 |

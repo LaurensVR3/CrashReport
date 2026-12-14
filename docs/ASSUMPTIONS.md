@@ -26,5 +26,6 @@
 | A24 | WebView2's `prefers-color-scheme` follows Windows' app theme | Seen on the dev PC (light) 2026-12-14; dark not yet seen in the real window | Dark was checked in Edge with the same page |
 | A25 | An unsigned PyInstaller onefile exe is only warned about (SmartScreen "unknown publisher"), not blocked or quarantined by Windows Defender | Assumed | Not tested on a PC that downloads it from GitHub; MT9 asks. If antivirus flags it: build onedir, or sign it (D32 leaves signing for later) |
 | A26 | Every Windows 10/11 PC that runs AC has the WebView2 runtime | Assumed | Part of Windows 11 and of current Windows 10 updates. Without it pywebview cannot open the window; then the user installs Microsoft's Evergreen WebView2 runtime |
+| A27 | What doubles the cars in the top view (issue #2)? The maintainer sees it in AC's own replay too | Open | Not AC's motion blur: both PCs have video.ini `MOTION_BLUR=0` (rig checked 2026-12-14); that fix was reverted. The OBS screenshot (960x540) is too small to show it; needs a full-size frame of the top view or a screenshot from the maintainer. The replay is recorded at 15 ms a frame, so not a low recording rate |
 | A7 | obs-websocket v5 (OBS 28+) is reachable from Lua | Verified (2026-12-13, S3) | Spike S3 |
 | A8 | Autosaved replay covers the full race with all cars | Unverified | Spike S4 |

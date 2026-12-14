@@ -47,6 +47,8 @@ After one or more LFM races on the rig: run `git pull` (or this branch) and once
 1. Press "Make report videos" in the red strip and leave the PC alone until the progress ring says done. Try closing the window while it records: it must refuse and say why.
 2. On a video card, follow steps 1 to 3: "Upload to YouTube", upload, copy the video's link on YouTube and switch back to CrashReport: the link must fill in by itself ("Pasted from your clipboard and saved"). Fill LFM's form with the Copy buttons and the driver chips, then turn on "I submitted this report on LFM": the card folds and the race's badge counts it.
 3. Close and reopen the tool: the link and the switch are still there.
+3a. On another card, press "It was my fault" or "Racing incident" under step 3 (D33): the card folds with "Not reporting: ..." and the race's badge counts it as done. Press it again on the unfolded card: it is open again.
+3b. Watch the top view at the end of a video: each car shows once, with no ghost beside it (issue #2, A27).
 4. Switch Windows to dark mode (Settings > Personalization > Colors > app mode) and reopen: the window and its title bar are dark (A24).
 **Paste back:** what was unclear or slow, anything you had to type or look up that the tool could have given you, whether lap (A19) and server (A21) matched LFM, whether the names match LFM's dropdown, and a screenshot of a card.
 

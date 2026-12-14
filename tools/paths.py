@@ -6,6 +6,7 @@ its own folder (CrashReport.lua: ac.dirname()), so the exe uses <AC>\\apps\\lua\
 the repo that is app\\CrashReport\\settings.ini, the same file through the developer's link.
 """
 import os
+import stat
 import sys
 from pathlib import Path
 
@@ -23,6 +24,15 @@ LICENSES = BUNDLE / "THIRD_PARTY_LICENSES.txt" if FROZEN else REPO / "THIRD_PART
 
 LOCAL = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
 INSTALL_DIR = LOCAL / "Programs" / "CrashReport"  # per user, no admin rights needed
+
+
+def is_link(path: Path) -> bool:
+    """A symlink or junction itself (Windows reparse point); not a plain folder inside a linked or 8.3-named path.
+    Python 3.11 has no Path.is_junction."""
+    try:
+        return bool(os.lstat(path).st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    except OSError:
+        return False
 
 
 def app_dir(ac_dir: Path) -> Path:

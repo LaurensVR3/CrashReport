@@ -89,7 +89,7 @@ def install_self(exe: Path | None = None, target_dir: Path = paths.INSTALL_DIR) 
 def install_app(ac_dir: Path, src: Path = paths.APP_SRC) -> str:
     """Install or update the in-game app. Returns what happened, for the setup wizard."""
     target = paths.app_dir(ac_dir)
-    if target.is_symlink() or (target.exists() and target.resolve() != target.absolute()):
+    if paths.is_link(target):
         return "linked"  # a developer's link to the repo (tools/setup.ps1): the repo is the app
     if races.running("acs.exe"):
         return "ac running"  # AC has the app loaded; next start
@@ -124,7 +124,7 @@ def uninstall(target_dir: Path = paths.INSTALL_DIR) -> None:
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY)
     except OSError:
         pass
-    if app and app.is_dir() and not app.is_symlink() and app.resolve() == app.absolute():
+    if app and app.is_dir() and not paths.is_link(app):
         shutil.rmtree(app, ignore_errors=True)
     message("CrashReport is removed.")
     # This exe runs from target_dir, so the folder goes once it has exited: this process and, in a onefile

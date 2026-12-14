@@ -130,7 +130,7 @@ def link_app(ac_dir: Path, app: Path = APP) -> str:
     no admin rights. Anything already there is kept. Returns a line for the user."""
     link = app_link(ac_dir)
     if link.exists() or link.is_symlink():
-        if link.is_symlink() or link.resolve() != link.absolute():  # a symlink or junction (3.11 has no is_junction)
+        if paths.is_link(link):
             return f"Already linked: {link}"
         raise RuntimeError(f"{link} is a plain folder (a copy?). Delete it and try again, so the game and this "
                            "tool share one settings.ini.")

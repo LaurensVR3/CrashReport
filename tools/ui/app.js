@@ -186,7 +186,9 @@ function redoRace(race) {
 
 // --- a video card ------------------------------------------------------------------------------------
 const isDone = (c) => c.filed || !!c.not_reported;
+const NOT_REPORTED = { "my fault": "Own fault", "racing incident": "Racing incident" };  // D33
 function stage(c) {
+  if (c.not_reported) return 0;  // none of the steps were done or are due
   if (isDone(c)) return 3;
   return c.youtube_url ? 2 : 1;
 }
@@ -196,7 +198,7 @@ function card(c) {
   const folded = isDone(c) && !S.unfolded.has(c.report);
   const el = h("article", { class: `card${folded ? " folded" : ""}${c.not_reported ? " skipped" : ""}`, "data-report": c.report });
   const names = ["Upload", "Report on LFM", "Filed"];
-  const cls = (i) => (i + 1 < at || (isDone(c) && i === 2) ? "done" : i + 1 === at ? "now" : "");
+  const cls = (i) => (i + 1 < at || (c.filed && i === 2) ? "done" : i + 1 === at ? "now" : "");
   el.append(h("div", { class: "sectors" }, names.map((_, i) => h("div", { class: `sector ${cls(i)}` }))));
 
   const vs = [];
@@ -205,8 +207,9 @@ function card(c) {
     onclick: () => { if (!isDone(c)) return; S.unfolded.has(c.report) ? S.unfolded.delete(c.report) : S.unfolded.add(c.report); el.replaceWith(card(c)); } },
   h("div", { class: "lap" }, h("small", {}, `Video ${c.n} of ${c.of}`), `Lap ${c.lap}`),
   h("div", { class: "vs" }, vs),
-  folded ? h("span", { class: "fold-hint" }, c.filed ? "Filed" : `Not reporting: ${c.not_reported}`) :
-    h("div", { class: "steps-legend" }, names.map((n, i) => h("span", { class: cls(i) }, n))));
+  c.not_reported ? h("span", { class: "fold-hint" }, NOT_REPORTED[c.not_reported]) :
+    folded ? h("span", { class: "fold-hint" }, "Filed") :
+      h("div", { class: "steps-legend" }, names.map((n, i) => h("span", { class: cls(i) }, n))));
   el.append(head);
 
   // left: the picture, to play the video

@@ -12,7 +12,7 @@ Claude Code can run AC offline itself with `tools/ac_offline.ps1` (D15): offline
 1. Make sure the app symlink exists on the PC you drive on (`docs/DEV_SANDBOX.md` step 8).
 2. In CM, start an offline Practice session, any car and track. Do not open the CrashReport window. Drive about one minute, then quit to CM.
 3. Start a second offline Practice session. Open the CrashReport window (app bar on the right side of the screen). Note the status line. Drive about one minute, then quit.
-4. Look in `C:\Development\CrashReport\logs` on that PC. There should be two `.jsonl` files. If they are in `Documents\CrashReport\logs` instead, `settings.ini` was not read: say so. On the sim rig, copy them to `Z:\CrashReport-recordings\`.
+4. Look in `Documents\CrashReport\logs` on that PC (the folder settings.ini's `output_dir` names, if it names one). There should be two `.jsonl` files. On the sim rig, copy them to `Z:\CrashReport-recordings\`.
 5. Run `python tools/log_summary.py <file>` on each (or tell Claude Code where they are on Z:).
 **Paste back:** the folder listing with file sizes, the status line text from step 3 (or a screenshot), and both summaries. If there is no file, paste the status line and `Documents\Assetto Corsa\logs\custom_shaders_patch.log` lines that mention CrashReport.
 
@@ -30,13 +30,13 @@ Claude Code runs this itself with `tools/ac_offline.ps1 -Replay` (spike S1 passe
 **Paste back:** yes/no for each: steering wheel visible and not locked in both cockpit views; names over cars visible; pedals, HUD and standings app visible and legible.
 
 ## MT4: Recording (spike S3)
-Claude Code runs the capture itself (`[OBS] record = true`, replay command in `docs/HANDOFF.md`); the video lands in `C:\Development\CrashReport\videos\`.
+Claude Code runs the capture itself (`[OBS] record = true`, replay command in `docs/HANDOFF.md`); the video lands in `Documents\CrashReport\videos\`.
 1. Watch the newest video.
 **Paste back:** yes/no: sound plays and sounds right (the replay is stepped per frame), pedal HUD, HUD, Realtime app (selected car highlighted; A20) and driver names visible and legible throughout; wheel visible and not locked in every cockpit view; anything that looks wrong. Also: is your own OBS setup (scenes, canvas) as you left it?
 **Result (2026-12-13, maintainer, T1 crash video):** pass: "the video is good", audio good. Shared with fellow stewards for feedback.
 
 ## MT5: Package
-Claude Code builds it (`tools/make_package.py`, see `docs/HANDOFF.md`); the first one is the T1 crash video in `C:\Development\CrashReport\2026-12-12_vhe_interlagos_race\` on the sim rig.
+Claude Code builds it (`tools/make_package.py`, see `docs/HANDOFF.md`); the first one is the T1 crash video in `Documents\CrashReport\2026-12-12_vhe_interlagos_race\` on the sim rig (moved from `C:\Development\CrashReport` 2026-12-14).
 1. File the report (or open the form) for that race with the video and the lines `make_package.py` printed.
 **Paste back:** is the file name right as an upload title (server number as LFM shows it?), is the lap number the one LFM's form expects (A19), and do the names match the opponent dropdown exactly.
 

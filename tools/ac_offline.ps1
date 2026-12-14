@@ -37,8 +37,8 @@ param(
   [string] $Replay = '',               # .acreplay to open instead of a session (D16)
   [string] $Incidents = '',            # incidents.json from tools/find_incidents.py for that race: the director plays each one
   [string] $AcDir = 'C:\Program Files (x86)\Steam\steamapps\common\assettocorsa',
-  [string] $OutRoot = 'C:\Development\CrashReport\runs',
-  [string] $AppOutput = 'C:\Development\CrashReport'  # the app's output_dir (settings.ini [OUTPUT])
+  [string] $OutRoot = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'CrashReport\runs'),
+  [string] $AppOutput = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'CrashReport')  # the app's output_dir (settings.ini [OUTPUT]; empty: Documents\CrashReport)
 )
 $ErrorActionPreference = 'Stop'
 

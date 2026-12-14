@@ -11,7 +11,7 @@ Claude Code reads this first in every session and rewrites **Now** and **Next** 
 | Sim rig | Driving, real LFM races | AC on `D:\SteamLibrary`, CSP 0.2.11. Z: mapped. App symlink: done (2026-12-13). Over Remote Desktop AC renders at 3840x2160. Claude Code + git work (`safe.directory` set 2026-12-13). Replay autosave on (`replay\temp`, 10 per type). Hostname Laurens1700. Builds CrashReport.exe: PyInstaller 6.19 and pywebview in Python 3.13 (2026-12-14) |
 
 Shared by both: the repo on Z:, `app/CrashReport/settings.ini` (git-ignored, read through the symlink).
-Local to each PC: AC install, race logs in `C:\Development\CrashReport\logs`, replays, Claude Code memory.
+Local to each PC: AC install, race logs and videos in `Documents\CrashReport` (as for users; settings.ini leaves `output_dir` empty since 2026-12-14), replays, Claude Code memory.
 Recordings meant for Claude Code go to `Z:\CrashReport-recordings\` (outside the repo).
 
 First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use git there, the share must be trusted once:
@@ -24,7 +24,7 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - Top view (issue #2): the camera follows the replay frame AC draws, not the late one it reports (A27), and the app draws the names there itself (D34). Measured on recorded frames: cars and names within 2 to 4 px.
 - Released **v0.0.2** 2026-12-14 (merged `gui-redesign` into `main`; tag built by `.github/workflows/release.yml`): https://github.com/LaurensVR3/CrashReport/releases/tag/v0.0.2. README screenshots re-rendered from `--demo` data (made-up drivers; the card's picture is the blurred Interlagos frame).
 - Published on GitHub (D30): https://github.com/LaurensVR3/CrashReport. Backups of the pre-publication history: `C:\Development\CrashReport\crashreport-before-*.bundle` on the sim rig. Push with `git push` (gh is logged in on the rig as LaurensVR3). Work on `main` now.
-- Output folder: both PCs use `C:\Development\CrashReport` (shared settings.ini); users get `Documents\CrashReport`. The rig's folder is intact; the dev PC's may have been deleted by the maintainer (2026-12-14), the app recreates it.
+- Output folder: since 2026-12-14 both PCs use `Documents\CrashReport`, like users (shared settings.ini, `output_dir` empty). The rig's data moved there from `C:\Development\CrashReport` (paths inside the report data rewritten); only the git history backups (`crashreport-before-*.bundle`) stay in `C:\Development\CrashReport`. The dev PC's old folder may have been deleted by the maintainer; nothing needed from it.
 - Dev PC replay.ini has `MAX_SIZE_MB=26` (the wizard flags it); the rig's value is unknown (A22).
 
 ## Next

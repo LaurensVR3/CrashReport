@@ -8,7 +8,7 @@ Claude Code reads this first in every session and rewrites **Now** and **Next** 
 | PC | Role | Set up |
 | --- | --- | --- |
 | Dev PC | Coding, Claude Code, offline tests | AC + CM + CSP 0.2.11. Git trusts the share (`safe.directory`). App symlink: done (2026-12-11). `tools/ac_offline.ps1` works here (16:9 screen) |
-| Sim rig | Driving, real LFM races | AC on `D:\SteamLibrary`, CSP 0.2.11. Z: mapped. App symlink: done (2026-12-13). Over Remote Desktop AC renders at 3840x2160. Claude Code + git work (`safe.directory` set 2026-12-13). Replay autosave on (`replay\temp`, 10 per type) |
+| Sim rig | Driving, real LFM races | AC on `D:\SteamLibrary`, CSP 0.2.11. Z: mapped. App symlink: done (2026-12-13). Over Remote Desktop AC renders at 3840x2160. Claude Code + git work (`safe.directory` set 2026-12-13). Replay autosave on (`replay\temp`, 10 per type). Hostname Laurens1700. Builds CrashReport.exe: PyInstaller 6.19 and pywebview in Python 3.13 (2026-12-14) |
 
 Shared by both: the repo on Z:, `app/CrashReport/settings.ini` (git-ignored, read through the symlink).
 Local to each PC: AC install, race logs in `C:\Development\CrashReport\logs`, replays, Claude Code memory.
@@ -33,7 +33,7 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - Dev PC replay.ini has `MAX_SIZE_MB=26` (the wizard flags it); the rig's value is unknown (A22).
 
 ## Next
-1. Maintainer: watch the fixed top view (`C:\Development\CrashReport\videos\2026-12-14 16-35-26.mp4`, a test recording of the top view only) or press "Record again" on the Zolder race; MT7 steps 3a and 3b. Then close issues #1 and #2.
+1. Maintainer: a test build with both fixes is `Z:\CrashReport\dist\CrashReport.exe` (still says 0.0.1; built on the rig 2026-12-14 16:40, `--check-bundle` OK). Run it to update the installed copy, then the full flow. Or watch the fixed top view (`C:\Development\CrashReport\videos\2026-12-14 16-35-26.mp4`, a test recording of the top view only) or press "Record again" on the Zolder race; MT7 steps 3a and 3b. Then close issues #1 and #2.
 2. Maintainer on the rig: MT9 (the exe: install, update, uninstall; delete the dev app link first and relink with setup.ps1 after, as MT9 says), MT8 (setup wizard) and the rest of MT7. Paste back the results and screenshots.
 3. After that: merge to main, the next release is a tag after v0.0.1, e.g. v0.0.2 with the fixes for #1 and #2 (ask first). To go back to the old window meanwhile: `git checkout main`.
 4. Open from before: stewards' feedback on the T1 video; Windows Firewall's "OBS Browser Page" prompt is the maintainer's to answer.

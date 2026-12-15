@@ -36,7 +36,7 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - D38: replay runs switch off every Python app and load Lua apps only from `apps\lua-crashreport-run` (a junction to CrashReport), so MyHud and other overlays are gone from videos; files restored after. Verified on the rig by an offline run (CSP log, AC log); MT11 for the videos themselves.
 
 ## Next
-0. Release v0.0.4 (D37 to D41) when the maintainer says so: set the version in `tools/version.py` and `app/CrashReport/manifest.ini`, push, push tag `v0.0.4`. Tested on the rig by the maintainer: restarted race, no overlays, pedals, own OBS while recording (MT13). Not yet: MT12 (restore after a stopped run); the in-tool update can only be tried from 0.0.4 to a later version.
+0. v0.0.4 released 2026-12-15 (D37 to D41). Maintainer: MT12 (restore after a stopped run) when convenient; the in-tool update is first tried from 0.0.4 to the next release.
 1. Maintainer: MT10 (Settings and keeping data) on the rig with real races, and MT9 steps 4 and 5 (the uninstall; A28 on the rig's OBS) if not covered by the v0.0.3 test. Paste back the results.
 2. Maintainer, from before: "Record again" on the Zolder race and check MT7 steps 3a and 3b; then close issues #1 and #2. MT8 when convenient.
 3. Open from before: stewards' feedback on the T1 video; Windows Firewall's "OBS Browser Page" prompt is the maintainer's to answer.

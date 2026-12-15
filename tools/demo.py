@@ -188,7 +188,7 @@ class DemoApi(app_api.Api):
         return {"ok": False, "message": "This is the demo: nothing to uninstall."}
 
     def update_check(self, force=False):
-        return {"ok": True, "current": "0.0.3", "available": "0.0.4", "enabled": True, "frozen": True,
+        return {"ok": True, "current": "0.0.4", "available": "0.0.5", "enabled": True, "frozen": True,
                 "checked": "Tue 15 Dec 12:40", "message": ""}
 
     def set_update_check(self, on):

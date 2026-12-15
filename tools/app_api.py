@@ -24,6 +24,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 import checks  # noqa: E402
+import install  # noqa: E402
 import cleanup  # noqa: E402
 import make_package  # noqa: E402
 import obs_control  # noqa: E402
@@ -566,6 +567,24 @@ class Api:
         obs_control.set_ini_value(races.SETTINGS, "OUTPUT", "output_dir", str(folder) if folder else "")
         self._load_settings()
         return {"ok": True, "message": "", "settings": self.settings()}
+
+    def restore_status(self) -> dict:
+        """What a replay run that stopped halfway left changed (ac_offline.ps1 normally puts it back itself):
+        AC's settings files and "apps" (D38), and whether OBS seems to be left on CrashReport's profile (A28)."""
+        left = [] if self._busy else install.run_leftovers(races.documents() / "Assetto Corsa", races.find_ac_dir())
+        return {"left": left, "obs": install.OBS_NAME in install.obs_current(install.OBS_DIR),
+                "ac_running": races.running("acs.exe"), "busy": self._busy}
+
+    def restore_layout(self) -> dict:
+        """Settings > Restore my Assetto Corsa settings."""
+        if self._busy:
+            return {"ok": False, "message": "CrashReport is making videos. It puts your settings back by itself "
+                                            "when it's done."}
+        if races.running("acs.exe"):
+            return {"ok": False, "message": "Close Assetto Corsa first. It saves its settings when it closes, "
+                                            "which would undo this."}
+        restored = install.restore_run(races.documents() / "Assetto Corsa", races.find_ac_dir())
+        return {"ok": True, "restored": restored, "obs": install.OBS_NAME in install.obs_current(install.OBS_DIR)}
 
     def uninstall(self) -> dict:
         """Settings > Uninstall (CrashReport.exe only): the same uninstall as Windows' Installed apps runs. This

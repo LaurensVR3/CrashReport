@@ -601,8 +601,35 @@ function setupTab() {
     h("h3", { class: "section" }, "Your LFM account"),
     h("p", { class: "lead" }, "LFM+ members get 72 hours and 3 reports per race. CrashReport counts down the right deadline."),
     accountChoices(),
+    h("h3", { class: "section" }, "If something went wrong"),
+    h("section", { class: "panel restore" },
+      h("div", {}, h("strong", {}, "Restore my Assetto Corsa settings"),
+        h("span", {}, "While it makes videos, CrashReport gives Assetto Corsa its report layout: your other apps off, "
+          + "a 1920x1080 window, the steering wheel shown. Afterwards it puts your own settings back. "
+          + "If it stopped halfway, this puts them back.")),
+      h("button", { class: "btn", onclick: restoreLayout }, "Restore")),
     h("div", { class: "settings-foot" }, h("button", { class: "btn quiet small", onclick: () => openSetup(0) }, "Show the welcome guide again")),
   ];
+}
+
+// Put back what a replay run that stopped halfway left changed (D39).
+async function restoreLayout() {
+  const r = await call("restore_layout");
+  if (!r.ok) return dialog("Can't restore now", [h("p", {}, r.message)]);
+  const done = r.restored.length ? "Your Assetto Corsa settings are back: your apps, window and views as you had them."
+    : "Nothing to restore: Assetto Corsa already has your own settings.";
+  if (!r.obs) return toast(done);
+  dialog("Assetto Corsa is done, OBS needs one click", [h("p", {}, done),
+    h("p", {}, "OBS still seems to be on CrashReport's profile or scene collection. In OBS, pick your own in the Profile and Scene Collection menus.")]);
+}
+
+async function offerRestore() {
+  const st = await call("restore_status");
+  if (!st.left.length || st.ac_running || st.busy) return;
+  confirmDialog("Put your Assetto Corsa settings back?",
+    ["The last time CrashReport made videos, it stopped before it could put your own settings back. "
+      + "Assetto Corsa would start with the report layout: your other apps off and a 1920x1080 window."],
+    "Restore my settings", restoreLayout, "Not now");
 }
 
 async function dataTab() {
@@ -755,6 +782,7 @@ async function start() {
   if (cleaned.text) toast(cleaned.text, { label: "Settings", onclick: () => openSettings("data") });
   if (S.state.busy) showRecording({ races: 1 });
   else if (!S.state.setup_done) openSetup(0);
+  else offerRestore();
 }
 
 if (window.pywebview && window.pywebview.api) start();

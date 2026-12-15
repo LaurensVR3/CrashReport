@@ -89,3 +89,10 @@ On the rig, with MyHud (or any other overlay app) and Python apps such as SimHub
 4. Start AC normally afterwards: MyHud and your Python apps are back where they were.
 5. With OBS open and streaming (or recording), Make report videos: AC stops after the first incident and the window says OBS is streaming; your stream kept going unchanged.
 **Paste back:** a frame of one video, a screenshot of AC with MyHud back (step 4), and the message of step 5.
+
+## MT12: Restore my Assetto Corsa settings (D39)
+1. Make report videos, and while AC plays the first incident close AC with Alt+F4 and end CrashReport's PowerShell with Task Manager (or pull the plug on the run another way).
+2. Start AC normally: it may come up in the report layout (1920x1080 window, your apps missing). Close it.
+3. Open CrashReport: it offers "Put your Assetto Corsa settings back?". Choose Restore my settings.
+4. Start AC: your own layout and apps are back. In Settings > Setup, Restore now says there was nothing to restore.
+**Paste back:** what you saw at step 2 and 3, and whether OBS was left on the CrashReport profile.

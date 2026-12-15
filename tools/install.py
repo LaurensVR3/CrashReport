@@ -29,6 +29,7 @@ UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CrashRepor
 CSIDL_PROGRAMS, CSIDL_DESKTOPDIRECTORY = 0x02, 0x10
 NO_WINDOW = subprocess.CREATE_NO_WINDOW
 OBS_DIR = Path(os.environ.get("APPDATA", "")) / "obs-studio"
+RUN_APPS = "lua-crashreport-run"  # CSP's Lua apps folder during a replay run (tools/ac_offline.ps1, D38)
 OBS_NAME = "CrashReport"  # the profile and scene collection app/CrashReport/obs.lua makes (D19)
 
 
@@ -134,6 +135,35 @@ def obs_current(obs_dir: Path) -> set[str]:
     return names
 
 
+def run_leftovers(ac_docs: Path, ac_dir: Path | None = None) -> list[str]:
+    """What an interrupted replay run (ac_offline.ps1) left changed: the names of AC's settings files it has
+    not put back yet, and "apps" while CSP still loads Lua apps from the run's folder (D38)."""
+    cfg = ac_docs / "cfg"
+    names = sorted({p.name.rsplit(".crashreport-", 1)[0] for folder in (cfg, cfg / "extension")
+                    for suffix in ("backup", "absent") for p in folder.glob(f"*.crashreport-{suffix}")})
+    if ac_dir and (ac_dir / "apps" / RUN_APPS).exists():
+        names.append("apps")
+    return names
+
+
+def restore_run(ac_docs: Path, ac_dir: Path | None = None) -> list[str]:
+    """Settings > Restore my Assetto Corsa settings, and uninstall: put back what ac_offline.ps1 puts back after
+    a run. A backup holds the user's own file; a file the run created (an .crashreport-absent note) goes.
+    Returns run_leftovers from before."""
+    found = run_leftovers(ac_docs, ac_dir)
+    cfg = ac_docs / "cfg"
+    for folder in (cfg, cfg / "extension"):  # extension\general.ini: D38
+        for left in folder.glob("*.crashreport-backup"):
+            shutil.copyfile(left, folder / left.name[: -len(".crashreport-backup")])
+            left.unlink()
+        for note in folder.glob("*.crashreport-absent"):
+            (folder / note.name[: -len(".crashreport-absent")]).unlink(missing_ok=True)
+            note.unlink()
+    if ac_dir:
+        remove_run_apps(ac_dir)
+    return found
+
+
 def remove_traces(delete_data: bool, folders: list[Path], obs_dir: Path = OBS_DIR, ac_docs: Path | None = None,
                   local_dir: Path = paths.LOCAL / "CrashReport") -> list[str]:
     """Uninstall (D36): everything CrashReport made outside its program folder and the in-game app. Returns
@@ -156,15 +186,8 @@ def remove_traces(delete_data: bool, folders: list[Path], obs_dir: Path = OBS_DI
         backup.unlink()
     # Assetto Corsa: replay autosave stays on (useful anyway); the wizard's backup goes. A backup left by an
     # interrupted replay run holds the user's own settings: put it back, as ac_offline.ps1 would have.
-    cfg = ac_docs / "cfg"
-    (cfg / "replay.ini.crashreport-setup-backup").unlink(missing_ok=True)
-    for folder in (cfg, cfg / "extension"):  # extension\general.ini: D38
-        for left in folder.glob("*.crashreport-backup"):
-            shutil.copyfile(left, folder / left.name[: -len(".crashreport-backup")])
-            left.unlink()
-        for note in folder.glob("*.crashreport-absent"):  # the run created the file: it goes
-            (folder / note.name[: -len(".crashreport-absent")]).unlink(missing_ok=True)
-            note.unlink()
+    (ac_docs / "cfg" / "replay.ini.crashreport-setup-backup").unlink(missing_ok=True)
+    restore_run(ac_docs)
     for folder in folders:
         for copy in cleanup.replay_copies(folder, ac_docs / "replay"):
             copy.unlink(missing_ok=True)
@@ -177,7 +200,7 @@ def remove_traces(delete_data: bool, folders: list[Path], obs_dir: Path = OBS_DI
 def remove_run_apps(ac_dir: Path) -> None:
     """The Lua apps folder of an interrupted report run (ac_offline.ps1, D38): a link to the in-game app.
     os.rmdir removes the link itself, never the app it points to."""
-    folder = ac_dir / "apps" / "lua-crashreport-run"
+    folder = ac_dir / "apps" / RUN_APPS
     link = folder / "CrashReport"
     try:
         if paths.is_link(link) or link.exists():

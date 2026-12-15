@@ -418,8 +418,8 @@ button, input { font: inherit; color: inherit; }
 
 .keep { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; align-items: center; padding: 14px 0; }
 .keep + .keep { border-top: 1px solid var(--line); }
-.keep strong, .toggle strong, .danger strong { display: block; }
-.keep span, .toggle span, .danger span { font-size: 12.5px; color: var(--muted); display: block; max-width: 46ch; }
+.keep strong, .toggle strong, .danger strong, .restore strong { display: block; }
+.keep span, .toggle span, .danger span, .restore span { font-size: 12.5px; color: var(--muted); display: block; max-width: 46ch; }
 .segmented { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--raised); gap: 2px; }
 .segmented button {
   border: 0; background: transparent; padding: 5px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
@@ -435,6 +435,7 @@ button, input { font: inherit; color: inherit; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; cursor: pointer; }
 .toggle.on .switch { background: var(--green); }
 .toggle.on .switch::after { transform: translateX(18px); }
+.restore { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 18px; }
 .danger { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 18px; margin-top: 28px; }
 .danger .btn { color: var(--signal); }
 .danger .btn:hover { border-color: var(--signal); }

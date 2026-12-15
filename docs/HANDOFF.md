@@ -29,6 +29,8 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 
 - 2026-12-15 on the rig: `app/CrashReport/` (CrashReport.lua, manifest.ini, settings.example.ini) and settings.ini were found reverted to the Dec 11 version (commit 66a8220, no director) around 09:26, when MyHud was installed; cause unknown (asked the maintainer). Restored from git; settings.ini got `[DATA]` and `[DIRECTOR] desktop = 3` back. Its `output_dir` is `C:\Development\CrashReport` (today's Bikernieki races are there), not empty as before.
 - D37: replay matching fixed for restarted races; the director stops at once if OBS is already recording or streaming.
+- D39: Settings > Setup > Restore my Assetto Corsa settings (and an offer at start when a run left things changed).
+- Proposed, waiting for the maintainer: in-tool updates (needs the no-network rule changed; options in the 2026-12-15 chat) and a private portable OBS copy for CrashReport so the user can stream or record meanwhile (would be a spike).
 - D38: replay runs switch off every Python app and load Lua apps only from `apps\lua-crashreport-run` (a junction to CrashReport), so MyHud and other overlays are gone from videos; files restored after. Verified on the rig by an offline run (CSP log, AC log); MT11 for the videos themselves.
 
 ## Next

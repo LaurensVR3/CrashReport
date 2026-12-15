@@ -187,6 +187,12 @@ class DemoApi(app_api.Api):
     def uninstall(self):
         return {"ok": False, "message": "This is the demo: nothing to uninstall."}
 
+    def restore_status(self):
+        return {"left": [], "obs": False, "ac_running": False, "busy": False}
+
+    def restore_layout(self):
+        return {"ok": True, "restored": ["acos.ini", "python.ini"], "obs": False}
+
     def setup_checks(self):
         return [
             {"id": "ac", "ok": True, "title": "Assetto Corsa", "detail": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\assettocorsa"},

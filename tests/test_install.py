@@ -168,6 +168,20 @@ class UninstallTests(unittest.TestCase):
         self.assertFalse(link.parent.exists())
         self.assertTrue((app / "CrashReport.lua").is_file())
 
+    def test_restore_after_a_run_that_stopped(self):
+        # D39: Settings > Restore my Assetto Corsa settings, without uninstalling anything.
+        ac_dir = self.tmp / "AC"
+        (ac_dir / "apps" / install.RUN_APPS).mkdir(parents=True)
+        self.assertEqual(install.run_leftovers(self.ac, ac_dir), ["general.ini", "race.ini", "apps"])
+        self.assertEqual(install.restore_run(self.ac, ac_dir), ["general.ini", "race.ini", "apps"])
+        cfg = self.ac / "cfg"
+        self.assertEqual((cfg / "race.ini").read_text(encoding="utf-8"), "the user's race\n")
+        self.assertFalse((cfg / "extension" / "general.ini").exists())
+        self.assertFalse((ac_dir / "apps" / install.RUN_APPS).exists())
+        self.assertTrue((cfg / "replay.ini.crashreport-setup-backup").is_file())  # the wizard's, not a run's
+        self.assertTrue((self.obs / "basic" / "profiles" / "CrashReport").is_dir())  # OBS untouched
+        self.assertEqual(install.run_leftovers(self.ac, ac_dir), [])
+
     def test_data_too(self):
         self.remove(True)
         self.assertFalse(self.out.exists())

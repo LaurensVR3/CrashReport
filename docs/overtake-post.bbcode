@@ -4,13 +4,13 @@
 [SIZE=5][B][URL='https://github.com/LaurensVR3/CrashReport/releases/latest/download/CrashReport.exe']⬇️ Download CrashReport.exe[/URL][/B][/SIZE]
 [SIZE=2]Windows 10 / 11 · free and open source (MIT) · [URL='https://github.com/LaurensVR3/CrashReport']source, issues and full README on GitHub[/URL][/SIZE][/CENTER]
 
-You race as usual. Afterwards you open CrashReport and press [B]one button[/B]. For every car-to-car incident of yours it plays the replay and records a video in the format LFM's stewards ask for: standings, your car, the other car, cockpit views, inputs and names visible. Then it walks you through uploading the video and filing the report.
+You race as usual, without CrashReport open. Afterwards you open CrashReport and press [B]one button[/B]. For every car-to-car incident of yours it plays the replay and records a video in the format LFM's stewards ask for: standings, your car, the other car, cockpit views, inputs and names visible. Then it walks you through uploading the video and filing the report.
 
 The goal: reporting as easy as possible for you, and judging the report as easy as possible during self-accept or stewarding. [B]You[/B] decide what to report and why; CrashReport never decides fault and never submits anything.
 
 [SIZE=5][B][COLOR=rgb(226, 54, 54)]How it works[/COLOR][/B][/SIZE]
 
-[B]1. Race on LFM[/B] with the CrashReport app on in AC. It quietly logs who touched whom, and when. Nothing to do in game.
+[B]1. Race on LFM[/B] as usual. The CrashReport window doesn't need to be open: the installer put a small app into AC that starts with AC by itself and quietly logs who touched whom, and when. Nothing to turn on, nothing to do in game.
 
 [B]2. Press "Make report videos".[/B] It lists your races with the time left to report. OBS and Assetto Corsa start, record and close by themselves; leave the PC alone for a few minutes.
 
@@ -41,6 +41,7 @@ Each video shows the incident with the race standings on screen, from every invo
 [*]Double-click it. Windows may say [I]"Windows protected your PC"[/I] because the file isn't code-signed yet: click [B]More info[/B], then [B]Run anyway[/B].
 [*]It installs itself (no admin needed), puts the in-game app into AC and a CrashReport icon on your desktop.
 [*]The first time, a short setup checks your PC and fixes what it can with one click.
+[*]Close CrashReport and race. Open it again after the race. Nothing of it runs in the background or starts with Windows.
 [/LIST]
 
 [IMG]https://raw.githubusercontent.com/LaurensVR3/CrashReport/main/docs/images/setup.png[/IMG]
@@ -50,9 +51,9 @@ Each video shows the incident with the race standings on screen, from every invo
 [IMG]https://raw.githubusercontent.com/LaurensVR3/CrashReport/main/docs/images/settings-data.png[/IMG]
 
 [SPOILER="What it changes on your PC while recording"]
-To play the replay with the right view it starts Assetto Corsa [B]offline[/B] (replay only, never online) and temporarily changes AC's video, gameplay and app layout settings. It keeps a backup of each file and puts your settings back afterwards. In OBS it switches to its own "CrashReport" profile and scene collection, then back to yours.
+To play the replay with the right view it starts Assetto Corsa [B]offline[/B] (replay only, never online) and temporarily changes AC's video, gameplay and app layout settings. It keeps a backup of each file and puts your settings back afterwards. It records with its own OBS (started from your OBS install, closed afterwards): your OBS, its profiles, scenes and settings are never changed, and you can keep streaming or recording meanwhile.
 
-Your data stays on your PC. The in-game app only reads the race (no inputs, no game memory access). The only network connection CrashReport makes is to OBS on your own PC.
+Your data stays on your PC. The in-game app only reads the race (no inputs, no game memory access). CrashReport connects to its own OBS on your PC, and once a day asks GitHub whether a newer version is out (sends nothing about you; can be switched off in Settings).
 [/SPOILER]
 
 [SIZE=5][B][COLOR=rgb(226, 54, 54)]Early version: feedback welcome[/COLOR][/B][/SIZE]

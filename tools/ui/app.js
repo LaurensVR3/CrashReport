@@ -168,7 +168,7 @@ async function renderRace() {
   const race = S.state.races.find((r) => r.id === S.selected);
   if (!race) {
     box.replaceChildren(h("div", { class: "empty" }, icon("flag"), h("h2", {}, "No races yet"),
-      h("p", {}, "Race on LFM with Assetto Corsa as usual: CrashReport's in-game app logs each race. Come back here after the race."),
+      h("p", {}, "Race on LFM with Assetto Corsa as usual: CrashReport's in-game app starts with AC and logs each race. You can close this window meanwhile; come back after the race."),
       h("button", { class: "btn", onclick: () => openSettings("setup") }, "Check my setup")));
     return;
   }
@@ -543,7 +543,8 @@ async function openSetup(at = 0) {
       h("div", { class: "how" },
         h("div", {}, h("b", {}, "1"), h("strong", {}, "Race"), h("span", {}, "Race on LFM as usual. The in-game app logs who touched whom.")),
         h("div", {}, h("b", {}, "2"), h("strong", {}, "Record"), h("span", {}, "Press one button. OBS and Assetto Corsa record every incident by themselves.")),
-        h("div", {}, h("b", {}, "3"), h("strong", {}, "Report"), h("span", {}, "Each video gets a card: upload it, copy LFM's fields, mark it filed.")))];
+        h("div", {}, h("b", {}, "3"), h("strong", {}, "Report"), h("span", {}, "Each video gets a card: upload it, copy LFM's fields, mark it filed."))),
+      h("p", { class: "aside", style: "margin-top:18px" }, "CrashReport doesn't need to be open while you race: its in-game app starts with Assetto Corsa by itself.")];
   }
   function pcChecks() {
     return [h("h2", {}, "Check your PC"), h("p", {}, "What CrashReport needs, and buttons to fix what's missing."), checksList()];
@@ -559,7 +560,8 @@ async function openSetup(at = 0) {
         h("div", {}, h("b", {}, "1"), h("strong", {}, "Race on LFM"), h("span", {}, "With Assetto Corsa as usual. Nothing to do in game.")),
         h("div", {}, h("b", {}, "2"), h("strong", {}, "Open CrashReport"), h("span", {}, "From your desktop, after the race. Press Make report videos.")),
         h("div", {}, h("b", {}, "3"), h("strong", {}, "Follow the cards"), h("span", {}, "One per video. Watch it, upload it, report it, mark it filed."))),
-      h("p", { class: "aside", style: "margin-top:18px" }, "CrashReport keeps videos 2 weeks and race logs 1 week, then deletes them to save space. Change that any time in Settings > Data.")];
+      h("p", { class: "aside", style: "margin-top:18px" }, "You can close this window now. The in-game app starts with Assetto Corsa by itself and logs every race."),
+      h("p", { class: "aside" }, "CrashReport keeps videos 2 weeks and race logs 1 week, then deletes them to save space. Change that any time in Settings > Data.")];
   }
 
   go(at);

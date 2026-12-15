@@ -6,13 +6,13 @@
 
 One file for Windows 10 and 11, latest version ([all releases](../../releases)). Double-click it and it installs itself: see [Install](#install).
 
-You race as usual. Afterwards you open CrashReport from your desktop and press one button. For every car-to-car incident of yours, it plays the replay and records a video in the format LFM's stewards ask for: standings, your car, the other car, cockpit views, inputs and names visible. Then it walks you through uploading the video and filing the report. You decide what to report and why; CrashReport never decides fault and never submits anything.
+You race as usual, without CrashReport open. Afterwards you open CrashReport from your desktop and press one button. For every car-to-car incident of yours, it plays the replay and records a video in the format LFM's stewards ask for: standings, your car, the other car, cockpit views, inputs and names visible. Then it walks you through uploading the video and filing the report. You decide what to report and why; CrashReport never decides fault and never submits anything.
 
 > **Early version, use at your own risk.** CrashReport has been built and tested by one driver on one PC. Please read [Before you use it](#before-you-use-it) and tell us how it goes in an [issue](../../issues/new/choose).
 
 ## How it works
 
-**1. Race on LFM** with the CrashReport app on in Assetto Corsa. It quietly logs the race (who touched whom, and when). Nothing to do in game.
+**1. Race on LFM** as usual. The CrashReport window doesn't need to be open: when you installed CrashReport, it put a small app into Assetto Corsa that starts with AC by itself and quietly logs each race (who touched whom, and when). Nothing to turn on, nothing to do in game.
 
 **2. Open CrashReport and press "Make report videos".** It lists your races with the time left to report. One click records every incident of every race that still needs videos. OBS and Assetto Corsa start, record and close by themselves; leave the PC alone for a few minutes.
 
@@ -46,9 +46,19 @@ Known limits: tracks without a layout are not supported yet, and only races (not
 4. The first time, a short setup checks your PC (Assetto Corsa, Custom Shaders Patch, the app, replay autosave, OBS), fixes what it can with one click, and asks whether you have LFM+.
 
    ![Setup: what your PC needs, with buttons to fix it](docs/images/setup.png)
-5. Race on LFM. Then open CrashReport from the desktop icon.
+5. Close CrashReport and race on LFM. After the race, open CrashReport from the desktop icon.
 
 To update, download the new `CrashReport.exe` and double-click it; your settings stay. To remove it: Settings > Data > Uninstall in CrashReport, or Windows Settings > Apps > Installed apps > CrashReport > Uninstall. It removes everything CrashReport made (also its OBS profile, and it puts OBS's websocket settings back) and asks whether your race logs and videos should go too.
+
+## Common questions
+
+**Does CrashReport have to run while I race?** No. Close it. During the race only the in-game app works, and Assetto Corsa loads it by itself. You open CrashReport after the race, when you want videos. Nothing of CrashReport runs in the background or starts with Windows.
+
+**Do I have to turn the in-game app on?** No, it loads with Assetto Corsa and logs without its window being open. The setup checks that it is installed. (It has a small window in CSP's app bar showing what it logged; you don't need it.)
+
+**What do I have to do, then?** Install once. After a race with an incident: open CrashReport, press Make report videos, wait a few minutes, and follow the cards to upload and report. A race without incidents needs nothing at all.
+
+**Why does Windows warn about the exe?** It isn't code-signed (that costs money for a hobby project). The source is all on this page, and each `CrashReport.exe` is built by GitHub from that source ([the build](.github/workflows/release.yml)), not on someone's PC.
 
 ## Settings
 

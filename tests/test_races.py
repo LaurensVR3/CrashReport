@@ -119,43 +119,39 @@ class CardDataTests(unittest.TestCase):
         self.assertIsNone(races.thumbnail(self.tmp, {"incident": {"id": 1}, "video": {}}))
 
 
-class ObsSetupTests(unittest.TestCase):
+class OwnObsTests(unittest.TestCase):
+    """D41: CrashReport's own OBS from junctions to the user's OBS install."""
+
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp)
-        self.config = self.tmp / "config.json"
-        self.settings = self.tmp / "settings.ini"
-        self.settings.write_text("[OUTPUT]\noutput_dir = C:\\x\n\n[OBS]\nrecord = false   ; comment\nobs_host = 127.0.0.1\n",
-                                 encoding="utf-8")
+        self.install = self.tmp / "obs-studio"
+        for d in ("bin/64bit", "data", "obs-plugins"):
+            (self.install / d).mkdir(parents=True)
+        (self.install / "bin" / "64bit" / "obs64.exe").write_bytes(b"exe")
+        (self.install / "uninstall.exe").write_bytes(b"")
+        self.own = self.tmp / "own"
 
-    def test_websocket_off_is_turned_on_with_backup(self):
-        self.config.write_text(json.dumps({"server_enabled": False, "server_port": 4455, "auth_required": False,
-                                           "server_password": "", "alerts_enabled": False}), encoding="utf-8")
-        port, password = obs_control.prepare_websocket(self.settings, self.config)
-        data = json.loads(self.config.read_text(encoding="utf-8"))
-        self.assertTrue(data["server_enabled"] and data["auth_required"])
-        self.assertEqual(data["server_password"], password)
-        self.assertFalse(data["alerts_enabled"])  # other keys kept
-        self.assertTrue((self.tmp / "config.json.crashreport-backup").is_file())
-        ini = races.read_settings(self.settings)
-        self.assertEqual(ini.get("OBS", "obs_password"), password)
-        self.assertEqual(ini.get("OBS", "record"), "true")
-        self.assertEqual(ini.get("OUTPUT", "output_dir"), "C:\\x")
-        self.assertIn("; comment", self.settings.read_text(encoding="utf-8"))
+    def test_links_the_install_and_never_deletes_it(self):
+        exe = obs_control.link_install(self.install / "bin" / "64bit" / "obs64.exe", self.own)
+        self.assertEqual(exe, self.own / "bin" / "64bit" / "obs64.exe")
+        self.assertEqual(exe.read_bytes(), b"exe")  # through the junction
+        self.assertEqual(sorted(p.name for p in self.own.iterdir()), ["bin", "data", "obs-plugins"])
+        shutil.rmtree(self.install / "data")  # a folder gone in a newer OBS: its junction goes
+        obs_control.link_install(self.install / "bin" / "64bit" / "obs64.exe", self.own)
+        self.assertEqual(sorted(p.name for p in self.own.iterdir()), ["bin", "obs-plugins"])
+        obs_control.remove_own(self.own)
+        self.assertFalse(self.own.exists())
+        self.assertEqual((self.install / "bin" / "64bit" / "obs64.exe").read_bytes(), b"exe")
 
-    def test_users_own_password_is_kept(self):
-        self.config.write_text(json.dumps({"server_enabled": True, "server_port": 4456, "auth_required": True,
-                                           "server_password": "theirs"}), encoding="utf-8")
-        before = self.config.read_bytes()
-        self.assertEqual(obs_control.prepare_websocket(self.settings, self.config, obs_running=True), (4456, "theirs"))
-        self.assertEqual(self.config.read_bytes(), before)
-        self.assertFalse((self.tmp / "config.json.crashreport-backup").exists())
-
-    def test_never_changes_a_running_obs(self):
-        self.config.write_text(json.dumps({"server_enabled": False}), encoding="utf-8")
-        with self.assertRaises(RuntimeError):
-            obs_control.prepare_websocket(self.settings, self.config, obs_running=True)
-        self.assertEqual(json.loads(self.config.read_text(encoding="utf-8")), {"server_enabled": False})
+    def test_config_keeps_port_and_password(self):
+        port, password = obs_control.own_config(self.own)
+        self.assertIn(port, obs_control.OWN_PORTS)
+        ws = json.loads((self.own / "config" / "obs-studio" / "plugin_config" / "obs-websocket" / "config.json")
+                        .read_text(encoding="utf-8"))
+        self.assertTrue(ws["server_enabled"] and ws["auth_required"])
+        self.assertIn("FirstRun=true", (self.own / "config" / "obs-studio" / "user.ini").read_text(encoding="utf-8"))
+        self.assertEqual(obs_control.own_config(self.own), (port, password))
 
 
 if __name__ == "__main__":

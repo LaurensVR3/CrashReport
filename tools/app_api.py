@@ -413,14 +413,9 @@ class Api:
             self._emit(event)
 
         try:
-            if races.running("obs64.exe"):
-                port, _ = obs_control.prepare_websocket(races.SETTINGS, obs_running=True)
-                if not obs_control.port_open(port):
-                    raise RuntimeError("OBS is open but doesn't answer CrashReport. Close OBS and press the button "
-                                       "again: CrashReport starts it the right way itself.")
-            else:
-                progress(0, "Starting OBS")
-                started_obs = obs_control.start(races.SETTINGS)
+            # D41: always CrashReport's own OBS; the user's OBS may be open, streaming or recording.
+            progress(0, "Starting OBS")
+            started_obs = obs_control.start(races.SETTINGS)
             ac_dir = races.find_ac_dir()
             base = 0
             for n, race in enumerate(todo, start=1):

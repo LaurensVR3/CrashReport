@@ -21,6 +21,7 @@ import winreg
 from pathlib import Path
 
 import cleanup
+import obs_control
 import paths
 import races
 from version import VERSION
@@ -200,6 +201,7 @@ def remove_traces(delete_data: bool, folders: list[Path], obs_dir: Path = OBS_DI
             copy.unlink(missing_ok=True)
         if delete_data:
             cleanup.remove_data(folder)
+    obs_control.remove_own(local_dir / "obs")  # CrashReport's own OBS (D41): its junctions first, never OBS itself
     shutil.rmtree(local_dir, ignore_errors=True)  # settings without AC, and the window's WebView2 data
     return notes
 

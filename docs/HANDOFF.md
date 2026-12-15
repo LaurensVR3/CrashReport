@@ -31,8 +31,7 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - D37: replay matching fixed for restarted races; the director stops at once if OBS is already recording or streaming.
 - D39: Settings > Setup > Restore my Assetto Corsa settings (and an offer at start when a run left things changed).
 - D40: in-tool update check from GitHub (built, unit tested, real GitHub answer read; the download and self-replace are untested until a v0.0.4 exists). CSP taskbar hidden during runs (D38).
-- S8 PASSED: a second OBS from junctions to the user's OBS install (`--portable --multi`) records next to the user's OBS. Not built into the tool yet (would be D41); waiting for the maintainer's tests first.
-- Maintainer reported "Pedals are missing" (2026-12-15): the Pedals app is in every OBS frame of the 11:55 and 12:25 runs and AC reports it visible; asked where they saw it missing.
+- D41 built: CrashReport always records with its own OBS (junctions to the user's install, `%LOCALAPPDATA%\CrashReport\obs`, websocket 4460+); the user's OBS is never touched. Verified end to end on the rig without the user's OBS running; MT13 (user's OBS recording meanwhile) is the maintainer's.
 - Maintainer asked to slow down: test before more features.
 - D38: replay runs switch off every Python app and load Lua apps only from `apps\lua-crashreport-run` (a junction to CrashReport), so MyHud and other overlays are gone from videos; files restored after. Verified on the rig by an offline run (CSP log, AC log); MT11 for the videos themselves.
 

@@ -1,0 +1,61 @@
+[CENTER][SIZE=6][B]CrashReport[/B][/SIZE]
+[SIZE=4]Incident report videos for [URL='https://lowfuelmotorsport.com']Low Fuel Motorsport[/URL] in Assetto Corsa, made for you after the race.[/SIZE]
+
+[SIZE=5][B][URL='https://github.com/LaurensVR3/CrashReport/releases/latest/download/CrashReport.exe']⬇️ Download CrashReport.exe[/URL][/B][/SIZE]
+[SIZE=2]Windows 10 / 11 · free and open source (MIT) · [URL='https://github.com/LaurensVR3/CrashReport']source, issues and full README on GitHub[/URL][/SIZE][/CENTER]
+
+You race as usual. Afterwards you open CrashReport and press [B]one button[/B]. For every car-to-car incident of yours it plays the replay and records a video in the format LFM's stewards ask for: standings, your car, the other car, cockpit views, inputs and names visible. Then it walks you through uploading the video and filing the report.
+
+The goal: reporting as easy as possible for you, and judging the report as easy as possible during self-accept or stewarding. [B]You[/B] decide what to report and why; CrashReport never decides fault and never submits anything.
+
+[SIZE=5][B][COLOR=rgb(226, 54, 54)]How it works[/COLOR][/B][/SIZE]
+
+[B]1. Race on LFM[/B] with the CrashReport app on in AC. It quietly logs who touched whom, and when. Nothing to do in game.
+
+[B]2. Press "Make report videos".[/B] It lists your races with the time left to report. OBS and Assetto Corsa start, record and close by themselves; leave the PC alone for a few minutes.
+
+[IMG]https://raw.githubusercontent.com/LaurensVR3/CrashReport/main/docs/images/recording.png[/IMG]
+
+[B]3. Follow the card for each video.[/B] Upload it to YouTube (the title is copied for you), then copy each field into LFM's report form: lap, the driver to report, the video link and a factual message draft. Mark it filed, or say you won't report it (your own fault, racing incident) and it stops asking.
+
+[IMG]https://raw.githubusercontent.com/LaurensVR3/CrashReport/main/docs/images/report-card.png[/IMG]
+
+Each video shows the incident with the race standings on screen, from every involved car (chase and cockpit) and then from above with every driver's name over their car, with the HUD apps LFM requires:
+
+[IMG]https://raw.githubusercontent.com/LaurensVR3/CrashReport/main/docs/images/video-frame.jpg[/IMG]
+[SIZE=2][I]Screenshots use made-up drivers; names in the video frame are blurred.[/I][/SIZE]
+
+[SIZE=5][B][COLOR=rgb(226, 54, 54)]What you need[/COLOR][/B][/SIZE]
+[LIST]
+[*]Windows 10 or 11
+[*]Assetto Corsa with [URL='https://acstuff.club/patch/']Custom Shaders Patch[/URL] (tested with 0.2.11), easiest through Content Manager
+[*]Replay autosave on (CM > Settings > Assetto Corsa > Miscellaneous, replay size at the maximum)
+[*][URL='https://obsproject.com']OBS Studio[/URL] 28 or newer. CrashReport sets it up and starts it itself
+[*]A YouTube account (unlisted videos), or LFM's own video upload if you have LFM+
+[/LIST]
+[I]Known limits: tracks without a layout aren't supported yet, and only races (not qualifying) are handled.[/I]
+
+[SIZE=5][B][COLOR=rgb(226, 54, 54)]Install[/COLOR][/B][/SIZE]
+[LIST=1]
+[*][URL='https://github.com/LaurensVR3/CrashReport/releases/latest/download/CrashReport.exe'][B]Download CrashReport.exe[/B][/URL]
+[*]Double-click it. Windows may say [I]"Windows protected your PC"[/I] because the file isn't code-signed yet: click [B]More info[/B], then [B]Run anyway[/B].
+[*]It installs itself (no admin needed), puts the in-game app into AC and a CrashReport icon on your desktop.
+[*]The first time, a short setup checks your PC and fixes what it can with one click.
+[/LIST]
+
+[IMG]https://raw.githubusercontent.com/LaurensVR3/CrashReport/main/docs/images/setup.png[/IMG]
+
+[B]Settings[/B] lets you re-run those checks, pick LFM or LFM+ (48 or 72 h to report), choose where videos go and how long they're kept (never deleted while you can still report), and uninstall: that removes everything CrashReport made, and asks whether your logs and videos should go too.
+
+[IMG]https://raw.githubusercontent.com/LaurensVR3/CrashReport/main/docs/images/settings-data.png[/IMG]
+
+[SPOILER="What it changes on your PC while recording"]
+To play the replay with the right view it starts Assetto Corsa [B]offline[/B] (replay only, never online) and temporarily changes AC's video, gameplay and app layout settings. It keeps a backup of each file and puts your settings back afterwards. In OBS it switches to its own "CrashReport" profile and scene collection, then back to yours.
+
+Your data stays on your PC. The in-game app only reads the race (no inputs, no game memory access). The only network connection CrashReport makes is to OBS on your own PC.
+[/SPOILER]
+
+[SIZE=5][B][COLOR=rgb(226, 54, 54)]Early version: feedback welcome[/COLOR][/B][/SIZE]
+Built and tested by one driver on one PC, so use it at your own risk and always watch each video before you submit a report. It's an independent hobby project, not affiliated with LFM, Kunos, CSP or OBS.
+
+Bugs, confusing steps, a video LFM rejected, or just "it worked on my setup": please [URL='https://github.com/LaurensVR3/CrashReport/issues/new/choose']open an issue on GitHub[/URL] or reply in the discussion tab here.

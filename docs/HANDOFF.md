@@ -31,12 +31,12 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - D37: replay matching fixed for restarted races; the director stops at once if OBS is already recording or streaming.
 - D39: Settings > Setup > Restore my Assetto Corsa settings (and an offer at start when a run left things changed).
 - D40: in-tool update check from GitHub (built, unit tested, real GitHub answer read; the download and self-replace are untested until a v0.0.4 exists). CSP taskbar hidden during runs (D38).
-- D41 built: CrashReport always records with its own OBS (junctions to the user's install, `%LOCALAPPDATA%\CrashReport\obs`, websocket 4460+); the user's OBS is never touched. Verified end to end on the rig without the user's OBS running; MT13 (user's OBS recording meanwhile) is the maintainer's.
+- D41 built: CrashReport always records with its own OBS (junctions to the user's install, `%LOCALAPPDATA%\CrashReport\obs`, websocket 4460+); the user's OBS is never touched. Verified end to end on the rig, and MT13 passed (maintainer recorded in their own OBS meanwhile: "Seems fine").
 - Maintainer asked to slow down: test before more features.
 - D38: replay runs switch off every Python app and load Lua apps only from `apps\lua-crashreport-run` (a junction to CrashReport), so MyHud and other overlays are gone from videos; files restored after. Verified on the rig by an offline run (CSP log, AC log); MT11 for the videos themselves.
 
 ## Next
-0. Maintainer: press Make report videos again for the Bikernieki race (11:24, 4 incidents): it should now use replay `AC_151226-112551_...` and show the second start. Then MT11 (only AC's apps in videos, restarted race, OBS streaming). Test build with D37 and D38: `Z:\CrashReport\dist\CrashReport.exe` (built on the rig 2026-12-15, still says 0.0.3, bundle check passed; not released).
+0. Release v0.0.4 (D37 to D41) when the maintainer says so: set the version in `tools/version.py` and `app/CrashReport/manifest.ini`, push, push tag `v0.0.4`. Tested on the rig by the maintainer: restarted race, no overlays, pedals, own OBS while recording (MT13). Not yet: MT12 (restore after a stopped run); the in-tool update can only be tried from 0.0.4 to a later version.
 1. Maintainer: MT10 (Settings and keeping data) on the rig with real races, and MT9 steps 4 and 5 (the uninstall; A28 on the rig's OBS) if not covered by the v0.0.3 test. Paste back the results.
 2. Maintainer, from before: "Record again" on the Zolder race and check MT7 steps 3a and 3b; then close issues #1 and #2. MT8 when convenient.
 3. Open from before: stewards' feedback on the T1 video; Windows Firewall's "OBS Browser Page" prompt is the maintainer's to answer.

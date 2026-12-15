@@ -32,7 +32,7 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - D38: replay runs switch off every Python app and load Lua apps only from `apps\lua-crashreport-run` (a junction to CrashReport), so MyHud and other overlays are gone from videos; files restored after. Verified on the rig by an offline run (CSP log, AC log); MT11 for the videos themselves.
 
 ## Next
-0. Maintainer: press Make report videos again for the Bikernieki race (11:24, 4 incidents): it should now use replay `AC_151226-112551_...` and show the second start. Then MT11 (only AC's apps in videos, restarted race, OBS streaming).
+0. Maintainer: press Make report videos again for the Bikernieki race (11:24, 4 incidents): it should now use replay `AC_151226-112551_...` and show the second start. Then MT11 (only AC's apps in videos, restarted race, OBS streaming). Test build with D37 and D38: `Z:\CrashReport\dist\CrashReport.exe` (built on the rig 2026-12-15, still says 0.0.3, bundle check passed; not released).
 1. Maintainer: MT10 (Settings and keeping data) on the rig with real races, and MT9 steps 4 and 5 (the uninstall; A28 on the rig's OBS) if not covered by the v0.0.3 test. Paste back the results.
 2. Maintainer, from before: "Record again" on the Zolder race and check MT7 steps 3a and 3b; then close issues #1 and #2. MT8 when convenient.
 3. Open from before: stewards' feedback on the T1 video; Windows Firewall's "OBS Browser Page" prompt is the maintainer's to answer.

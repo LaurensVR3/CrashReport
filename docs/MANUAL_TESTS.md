@@ -80,3 +80,12 @@ On the rig with real races in `Documents\CrashReport`. Open CrashReport: if anyt
 5. Change... the folder to another drive, with AC closed: it warns first that the old races stay. Race once: the new log is in the new folder. Use default goes back (the old races show again).
 6. Record a race ("Make report videos"): afterwards `Documents\Assetto Corsa\replay` holds no new `AC_*.acreplay` copy (only `temp` has it).
 **Paste back:** screenshots of the Data tab before and after step 3, anything that surprised you or was unclear, and `dir "Documents\Assetto Corsa\replay"` after step 6.
+
+## MT11: Only AC's own apps in the videos, restarted race (D37, D38)
+On the rig, with MyHud (or any other overlay app) and Python apps such as SimHub or Real Penalty switched on as usual.
+1. Start an offline race, restart it once after a lap, crash a few times in the restarted race, and finish.
+2. CrashReport: the race (start time of the restart) shows its incidents. Make report videos.
+3. Each video shows the restarted race (not the first start), with only Realtime top left, Essentials top centre, Pedals bottom right and the name tags: no MyHud, no other app.
+4. Start AC normally afterwards: MyHud and your Python apps are back where they were.
+5. With OBS open and streaming (or recording), Make report videos: AC stops after the first incident and the window says OBS is streaming; your stream kept going unchanged.
+**Paste back:** a frame of one video, a screenshot of AC with MyHud back (step 4), and the message of step 5.

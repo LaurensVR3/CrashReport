@@ -1,5 +1,6 @@
 import configparser
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -123,6 +124,9 @@ class UninstallTests(unittest.TestCase):
         (cfg / "replay.ini.crashreport-setup-backup").write_text("[AUTOSAVE]\nENABLED=0\n", encoding="utf-8")
         (cfg / "race.ini").write_text("crashreport's offline race\n", encoding="utf-8")
         (cfg / "race.ini.crashreport-backup").write_text("the user's race\n", encoding="utf-8")
+        (cfg / "extension").mkdir()  # D38: created by the run (no user override before), so it goes
+        (cfg / "extension" / "general.ini").write_text("[DEV]\nLUA_APPS_DIR=lua-crashreport-run\n", encoding="utf-8")
+        (cfg / "extension" / "general.ini.crashreport-absent").write_text("", encoding="utf-8")
         self.out = self.tmp / "CrashReport"
         (self.out / "logs").mkdir(parents=True)
         (self.out / "logs" / "a.jsonl").write_text("{}", encoding="utf-8")
@@ -145,12 +149,24 @@ class UninstallTests(unittest.TestCase):
         self.assertEqual((ws / "config.json").read_text(encoding="utf-8"), '{"server_enabled": false}')
         self.assertFalse((ws / "config.json.crashreport-backup").exists())
         cfg = self.ac / "cfg"
-        self.assertEqual(sorted(p.name for p in cfg.iterdir()), ["race.ini", "replay.ini"])
+        self.assertEqual(sorted(p.name for p in cfg.iterdir()), ["extension", "race.ini", "replay.ini"])
+        self.assertEqual(list((cfg / "extension").iterdir()), [])
         self.assertEqual((cfg / "race.ini").read_text(encoding="utf-8"), "the user's race\n")
         self.assertIn("ENABLED=1", (cfg / "replay.ini").read_text(encoding="utf-8"))  # autosave stays on
         self.assertFalse((self.ac / "replay" / "AC_R_x.acreplay").exists())
         self.assertFalse(self.local.exists())
         self.assertTrue((self.out / "logs" / "a.jsonl").is_file())
+
+    def test_run_apps_link_goes_app_stays(self):
+        app = self.tmp / "AC" / "apps" / "lua" / "CrashReport"
+        app.mkdir(parents=True)
+        (app / "CrashReport.lua").write_text("--", encoding="utf-8")
+        link = self.tmp / "AC" / "apps" / "lua-crashreport-run" / "CrashReport"
+        link.parent.mkdir()
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(app)], check=True, capture_output=True)
+        install.remove_run_apps(self.tmp / "AC")
+        self.assertFalse(link.parent.exists())
+        self.assertTrue((app / "CrashReport.lua").is_file())
 
     def test_data_too(self):
         self.remove(True)

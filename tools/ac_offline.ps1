@@ -19,6 +19,10 @@
 # It also runs AC as a 1920x1080 window (16:9 video, our choice for legibility) and fills AC's 4th app
 # desktop (DESK_3) with the apps LFM requires, enlarged: Realtime (standings), Essentials (HUD), Pedals.
 # The director switches to it (settings.ini [DIRECTOR] desktop = 3).
+# Nothing else draws (D38): Python apps are switched off in python.ini, and CSP loads Lua apps from a
+# folder that holds only a link to CrashReport (cfg\extension\general.ini [DEV] LUA_APPS_DIR), so
+# overlays such as MyHud, which draw over the whole screen and not in an app window, do not load.
+# Both files are restored afterwards; the user's Lua apps stay where they are.
 # replay's -Track, -Layout and -Car. The file is copied into Documents\Assetto Corsa\replay if it is
 # not there yet (the original stays; the copy is deleted again at the end, D35). With -Incidents, the file is put where the app's director looks for it
 # (<output_dir>\director\incidents.json, removed afterwards) and the director plays every incident in it.
@@ -279,6 +283,18 @@ function Hide-DeskApps([string] $path, [int] $desk) {
   [IO.File]::WriteAllLines($path, $lines)
 }
 
+# Back up a settings file before a run changes it, or note that it did not exist. A backup or note left by
+# an interrupted run is kept: it holds the user's own file. Restore-Ini puts it back (or deletes the file).
+function Backup-Ini([string] $path) {
+  if ((Test-Path "$path.crashreport-backup") -or (Test-Path "$path.crashreport-absent")) { return }
+  if (Test-Path $path) { Copy-Item $path "$path.crashreport-backup" }
+  else { New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null; New-Item -ItemType File "$path.crashreport-absent" | Out-Null }
+}
+function Restore-Ini([string] $path) {
+  if (Test-Path "$path.crashreport-backup") { Copy-Item "$path.crashreport-backup" $path -Force; Remove-Item "$path.crashreport-backup" }
+  elseif (Test-Path "$path.crashreport-absent") { Remove-Item $path -ErrorAction SilentlyContinue; Remove-Item "$path.crashreport-absent" }
+}
+
 # Report layout for a 1920x1080 window: app form name -> x, y, scale. Sizes at scale 1 from
 # ac.getAppWindows() on the rig (2026-12-13): Realtime 285x300, Essentials 935x121, Pedals 143x110.
 $reportApps = [ordered]@{
@@ -290,12 +306,15 @@ $reportApps = [ordered]@{
 # --- run ------------------------------------------------------------------------
 $directorIncidents = Join-Path $AppOutput 'director\incidents.json'  # where director.lua looks
 $viewFiles = @()
-if ($replayName) { $viewFiles = @('video.ini', 'gameplay.ini', 'acos.ini' | ForEach-Object { Join-Path $docs "cfg\$_" }) }
+if ($replayName) { $viewFiles = @('video.ini', 'gameplay.ini', 'acos.ini', 'python.ini', 'extension\general.ini' | ForEach-Object { Join-Path $docs "cfg\$_" }) }
+# D38: CSP's Lua apps folder for the run, relative to <AC>\apps (CSP's default is 'lua'), with one link: CrashReport.
+$onlyAppsName = 'lua-crashreport-run'
+$onlyApps = Join-Path $AcDir "apps\$onlyAppsName"
 $started = Get-Date
 $exitedBy = 'not started'
 $driveNote = if ($DriveAt -gt 0) { 'drive click not reached' } else { 'no drive click asked' }
 try {
-  foreach ($f in $viewFiles) { if (-not (Test-Path "$f.crashreport-backup")) { Copy-Item $f "$f.crashreport-backup" } }
+  foreach ($f in $viewFiles) { Backup-Ini $f }
   if ($Incidents) { New-Item -ItemType Directory -Force (Split-Path $directorIncidents) | Out-Null; Copy-Item $Incidents $directorIncidents -Force }
   if ($replayName) {
     Set-IniValue $viewFiles[0] 'ASSETTOCORSA' 'HIDE_STEER' '0'               # R9: wheel visible
@@ -305,6 +324,15 @@ try {
     Set-IniValue $viewFiles[0] 'VIDEO' 'HEIGHT' '1080'
     Set-IniValue $viewFiles[0] 'VIDEO' 'FULLSCREEN' '0'
     Hide-DeskApps $viewFiles[2] 3
+    # D38: no other overlay. Python apps off; Lua apps only from a folder with CrashReport in it.
+    $py = $viewFiles[3]
+    if (Test-Path $py) { [IO.File]::WriteAllText($py, ([IO.File]::ReadAllText($py) -replace '(?m)^(\s*ACTIVE\s*=\s*)1', '${1}0')) }
+    if (-not (Test-Path (Join-Path $onlyApps 'CrashReport'))) {
+      New-Item -ItemType Directory -Force $onlyApps | Out-Null
+      New-Item -ItemType Junction -Path (Join-Path $onlyApps 'CrashReport') -Target (Join-Path $AcDir 'apps\lua\CrashReport') | Out-Null
+    }
+    if (-not (Test-Path $viewFiles[4])) { [IO.File]::WriteAllText($viewFiles[4], '') }
+    Set-IniValue $viewFiles[4] 'DEV' 'LUA_APPS_DIR' $onlyAppsName
     foreach ($app in $reportApps.Keys) {
       $x, $y, $scale = $reportApps[$app]
       Set-IniValue $viewFiles[2] "DESK_3_FORM_$app" 'POSX' "$x"
@@ -359,8 +387,12 @@ try {
 } finally {
   Copy-Item $backup $raceIni -Force; Remove-Item $backup
   if ($Incidents -and (Test-Path $directorIncidents)) { Remove-Item $directorIncidents }
-  foreach ($f in $viewFiles) {
-    if (Test-Path "$f.crashreport-backup") { Copy-Item "$f.crashreport-backup" $f -Force; Remove-Item "$f.crashreport-backup" }
+  foreach ($f in $viewFiles) { Restore-Ini $f }
+  if (Test-Path $onlyApps) {
+    # rmdir without /s removes the junction only, never the app it points to.
+    $link = Join-Path $onlyApps 'CrashReport'
+    if (Test-Path $link) { cmd /c rmdir "$link" | Out-Null }
+    Remove-Item $onlyApps -ErrorAction SilentlyContinue   # only if empty
   }
   if ($copiedReplay -and (Test-Path $copiedReplay)) { Remove-Item $copiedReplay -ErrorAction SilentlyContinue }  # up to 2 GB
 }

@@ -158,9 +158,13 @@ def remove_traces(delete_data: bool, folders: list[Path], obs_dir: Path = OBS_DI
     # interrupted replay run holds the user's own settings: put it back, as ac_offline.ps1 would have.
     cfg = ac_docs / "cfg"
     (cfg / "replay.ini.crashreport-setup-backup").unlink(missing_ok=True)
-    for left in cfg.glob("*.crashreport-backup"):
-        shutil.copyfile(left, cfg / left.name[: -len(".crashreport-backup")])
-        left.unlink()
+    for folder in (cfg, cfg / "extension"):  # extension\general.ini: D38
+        for left in folder.glob("*.crashreport-backup"):
+            shutil.copyfile(left, folder / left.name[: -len(".crashreport-backup")])
+            left.unlink()
+        for note in folder.glob("*.crashreport-absent"):  # the run created the file: it goes
+            (folder / note.name[: -len(".crashreport-absent")]).unlink(missing_ok=True)
+            note.unlink()
     for folder in folders:
         for copy in cleanup.replay_copies(folder, ac_docs / "replay"):
             copy.unlink(missing_ok=True)
@@ -168,6 +172,19 @@ def remove_traces(delete_data: bool, folders: list[Path], obs_dir: Path = OBS_DI
             cleanup.remove_data(folder)
     shutil.rmtree(local_dir, ignore_errors=True)  # settings without AC, and the window's WebView2 data
     return notes
+
+
+def remove_run_apps(ac_dir: Path) -> None:
+    """The Lua apps folder of an interrupted report run (ac_offline.ps1, D38): a link to the in-game app.
+    os.rmdir removes the link itself, never the app it points to."""
+    folder = ac_dir / "apps" / "lua-crashreport-run"
+    link = folder / "CrashReport"
+    try:
+        if paths.is_link(link) or link.exists():
+            os.rmdir(link)
+        folder.rmdir()
+    except OSError:
+        pass
 
 
 def uninstall(target_dir: Path = paths.INSTALL_DIR) -> None:
@@ -197,6 +214,8 @@ def uninstall(target_dir: Path = paths.INSTALL_DIR) -> None:
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY)
     except OSError:
         pass
+    if ac:
+        remove_run_apps(ac)
     if app and app.is_dir() and not paths.is_link(app):
         shutil.rmtree(app, ignore_errors=True)
     notes = remove_traces(delete_data, folders)

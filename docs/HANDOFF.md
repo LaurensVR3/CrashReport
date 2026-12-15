@@ -29,10 +29,10 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 
 - 2026-12-15 on the rig: `app/CrashReport/` (CrashReport.lua, manifest.ini, settings.example.ini) and settings.ini were found reverted to the Dec 11 version (commit 66a8220, no director) around 09:26, when MyHud was installed; cause unknown (asked the maintainer). Restored from git; settings.ini got `[DATA]` and `[DIRECTOR] desktop = 3` back. Its `output_dir` is `C:\Development\CrashReport` (today's Bikernieki races are there), not empty as before.
 - D37: replay matching fixed for restarted races; the director stops at once if OBS is already recording or streaming.
-- MyHud (Lua app, `[UI_CALLBACKS] IN_GAME = drawHUD`) draws outside app windows, so the report desktop cannot hide it. Open: how to hide third-party in-game HUDs (asked the maintainer).
+- D38: replay runs switch off every Python app and load Lua apps only from `apps\lua-crashreport-run` (a junction to CrashReport), so MyHud and other overlays are gone from videos; files restored after. Verified on the rig by an offline run (CSP log, AC log); MT11 for the videos themselves.
 
 ## Next
-0. Maintainer: press Make report videos again for the Bikernieki race (11:24, 4 incidents): it should now use replay `AC_151226-112551_...` and show the second start. Answer the MyHud question.
+0. Maintainer: press Make report videos again for the Bikernieki race (11:24, 4 incidents): it should now use replay `AC_151226-112551_...` and show the second start. Then MT11 (only AC's apps in videos, restarted race, OBS streaming).
 1. Maintainer: MT10 (Settings and keeping data) on the rig with real races, and MT9 steps 4 and 5 (the uninstall; A28 on the rig's OBS) if not covered by the v0.0.3 test. Paste back the results.
 2. Maintainer, from before: "Record again" on the Zolder race and check MT7 steps 3a and 3b; then close issues #1 and #2. MT8 when convenient.
 3. Open from before: stewards' feedback on the T1 video; Windows Firewall's "OBS Browser Page" prompt is the maintainer's to answer.

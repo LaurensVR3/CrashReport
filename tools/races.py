@@ -76,12 +76,27 @@ def parse_utc(iso: str) -> datetime:
     return datetime.fromisoformat(iso.replace("Z", "+00:00"))
 
 
-def find_replay(header: dict, replay_dir: Path) -> Path | None:
-    """AC's autosaved race replay of this race: the first AC_*_R_*_<track>_<layout>.acreplay saved after the
-    log started. At the race start AC saves the qualifying replay with the same time, hence the _R_."""
+def log_seconds(log: Path) -> float:
+    """How long the log ran: sim time of its last line minus its header's (0 if unreadable)."""
+    try:
+        with log.open("rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 1_000_000))
+            last = json.loads(f.read().decode("utf-8", "replace").rstrip().rsplit("\n", 1)[-1])
+        return max(0.0, last["sim_time_s"] - header_of(log)["sim_time_s"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return 0.0
+
+
+def find_replay(header: dict, replay_dir: Path, seconds: float = 0) -> Path | None:
+    """AC's autosaved race replay of this race: the first AC_*_R_*_<track>_<layout>.acreplay saved near or
+    after the log's end. At the race start AC saves the qualifying replay with the same time, hence the _R_.
+    A restarted race starts a new log, and AC saves the previous start's replay a second later (2026-12-15),
+    so a replay only counts if saved after the race's second half began (or a minute before its end)."""
     started = parse_utc(header["started_iso"]).timestamp()
+    after = started + max(seconds / 2, seconds - 60)
     pattern = f"AC_*_R_*_{header['track_id']}_{header.get('track_layout', '')}.acreplay"
-    found = [p for p in replay_dir.glob(pattern) if p.stat().st_mtime > started]
+    found = [p for p in replay_dir.glob(pattern) if p.stat().st_mtime > after]
     return min(found, key=lambda p: p.stat().st_mtime) if found else None
 
 
@@ -112,7 +127,7 @@ def list_races(out: Path, replay_dir: Path, lfm_plus: bool = False, now: datetim
         started = parse_utc(header["started_iso"])
         race = Race(log, header, started, started + timedelta(hours=72 if lfm_plus else 48),
                     make_package.server_id(header.get("server_name", "")) or header["track_id"],
-                    find_replay(header, replay_dir), "new")
+                    find_replay(header, replay_dir, log_seconds(log)), "new")
         done = marker(out, log)
         if done.is_file():
             race.state = "no incidents" if "no incidents" in done.read_text(encoding="utf-8") else "videos ready"
@@ -264,8 +279,12 @@ def record_race(race: Race, out: Path, ac_dir: Path, lfm_plus: bool, on_progress
     err = proc.stderr.read().strip()
     if proc.returncode != 0:
         raise RuntimeError(f"The replay run failed: {err.splitlines()[-1] if err else proc.returncode}")
-    if run is None or not any(r.get("type") == "done" for r in read_log_lines(run)):
-        raise RuntimeError("The replay run did not finish. See the newest folder in C:\\Development\\CrashReport\\runs.")
+    rows = read_log_lines(run) if run else []
+    aborted = next((r.get("error") for r in rows if r.get("type") == "aborted"), None)
+    if aborted:
+        raise RuntimeError(f"{aborted}, so CrashReport could not record. Stop it in OBS, then press the button again.")
+    if not any(r.get("type") == "done" for r in rows):
+        raise RuntimeError(f"The replay run did not finish. See the newest folder in {out / 'runs'}.")
     results = make_package.build(race.incidents_file, run, out, lfm_plus)
     if all(not problems for _, problems, _ in results):
         marker(out, race.log).write_text("\n".join(str(v) for v, _, _ in results) + "\n", encoding="utf-8")

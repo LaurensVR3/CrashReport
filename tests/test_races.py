@@ -41,6 +41,15 @@ class RaceTests(unittest.TestCase):
         header = races.header_of(self.log)
         self.assertEqual(races.find_replay(header, self.replays).name, REPLAY_NAME.format("175516", "R"))
 
+    def test_restarted_race_gets_its_own_replay(self):
+        # 2026-12-15: a restart starts a new log; AC saves the first start's replay a second later.
+        seconds = races.log_seconds(self.log)
+        self.assertAlmostEqual(seconds, 870.1694665 - 695.227253)
+        touch(self.replays / REPLAY_NAME.format("173152", "R"), START + 1)  # the start before the restart
+        touch(self.replays / REPLAY_NAME.format("173447", "R"), START + seconds + 1)
+        header = races.header_of(self.log)
+        self.assertEqual(races.find_replay(header, self.replays, seconds).name, REPLAY_NAME.format("173447", "R"))
+
     def test_new_race_with_its_incident(self):
         touch(self.replays / REPLAY_NAME.format("175516", "R"), START + 24 * 60)
         [race] = races.list_races(self.out, self.replays, now=datetime(2026, 12, 13, 18, 0, tzinfo=timezone.utc))

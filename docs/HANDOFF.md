@@ -17,7 +17,7 @@ Recordings meant for Claude Code go to `Z:\CrashReport-recordings\` (outside the
 First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use git there, the share must be trusted once:
 `git config --global --add safe.directory '%(prefix)///Synology/home/Laurens/Development/CrashReport'`
 
-## Now (2026-12-15, dev PC)
+## Now (2026-12-15, sim rig)
 - M0 done. Logs of the 2026-12-12 LFM sessions and their replays are in `Z:\CrashReport-recordings\lfm-2026-12\` (never commit them: real driver names). Online, contacts come from samples (S2).
 - S1 and S3 PASSED: in replay mode the app plays each incident (every involved car chase then cockpit, reporter first, then top-down over the reporter) at x1 with the report layout, and OBS records each one in its own profile/collection (D18 to D20, A18). Videos have AC's sound, HUD top centre (D22); OBS saves one screenshot per view in `<output_dir>\director\shots\`.
 - Desktop tool (M4, D26 to D36): a page in `tools/ui` shown by pywebview (D31), first-run wizard, `CrashReport.exe` that installs itself (D32), cards with Upload / Report / Filed or not reported (D33). Focus since 2026-12-15: best UI/UX, not minimal PoC (maintainer).
@@ -27,7 +27,12 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - Output folder: both PCs use `Documents\CrashReport`, like users (shared settings.ini, `output_dir` empty). settings.ini is shared over Z:, so changing the data folder in Settings on one PC changes it for both.
 - Dev PC replay.ini has `MAX_SIZE_MB=26` (the wizard flags it); the rig's value is unknown (A22).
 
+- 2026-12-15 on the rig: `app/CrashReport/` (CrashReport.lua, manifest.ini, settings.example.ini) and settings.ini were found reverted to the Dec 11 version (commit 66a8220, no director) around 09:26, when MyHud was installed; cause unknown (asked the maintainer). Restored from git; settings.ini got `[DATA]` and `[DIRECTOR] desktop = 3` back. Its `output_dir` is `C:\Development\CrashReport` (today's Bikernieki races are there), not empty as before.
+- D37: replay matching fixed for restarted races; the director stops at once if OBS is already recording or streaming.
+- MyHud (Lua app, `[UI_CALLBACKS] IN_GAME = drawHUD`) draws outside app windows, so the report desktop cannot hide it. Open: how to hide third-party in-game HUDs (asked the maintainer).
+
 ## Next
+0. Maintainer: press Make report videos again for the Bikernieki race (11:24, 4 incidents): it should now use replay `AC_151226-112551_...` and show the second start. Answer the MyHud question.
 1. Maintainer: MT10 (Settings and keeping data) on the rig with real races, and MT9 steps 4 and 5 (the uninstall; A28 on the rig's OBS) if not covered by the v0.0.3 test. Paste back the results.
 2. Maintainer, from before: "Record again" on the Zolder race and check MT7 steps 3a and 3b; then close issues #1 and #2. MT8 when convenient.
 3. Open from before: stewards' feedback on the T1 video; Windows Firewall's "OBS Browser Page" prompt is the maintainer's to answer.

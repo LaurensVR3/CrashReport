@@ -243,6 +243,12 @@ local function startRecording()
     end
     write({ type = 'recording_started', ok = ok, error = err, obs_video = video })
     if ok then rec, recWait = 'on', 0 else rec = 'failed'; obs.restore(function() end) end
+    -- OBS busy with the user's own recording or stream: it stays busy, so the other incidents would only
+    -- play unrecorded. Stop the run; the desktop tool shows the error (obs.lua's text).
+    if not ok and (err == 'OBS is already recording' or err == 'OBS is streaming') then
+      write({ type = 'aborted', error = err })
+      incidentIndex, current = #incidents.incidents, #steps + 1
+    end
   end)
 end
 

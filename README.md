@@ -2,6 +2,10 @@
 
 **Incident report videos for [Low Fuel Motorsport](https://lowfuelmotorsport.com) (LFM) in Assetto Corsa, made for you after the race.**
 
+### ⬇️ [Download CrashReport.exe](../../releases/latest/download/CrashReport.exe)
+
+One file for Windows 10 and 11, latest version ([all releases](../../releases)). Double-click it and it installs itself: see [Install](#install).
+
 You race as usual. Afterwards you open CrashReport from your desktop and press one button. For every car-to-car incident of yours, it plays the replay and records a video in the format LFM's stewards ask for: standings, your car, the other car, cockpit views, inputs and names visible. Then it walks you through uploading the video and filing the report. You decide what to report and why; CrashReport never decides fault and never submits anything.
 
 > **Early version, use at your own risk.** CrashReport has been built and tested by one driver on one PC. Please read [Before you use it](#before-you-use-it) and tell us how it goes in an [issue](../../issues/new/choose).
@@ -46,6 +50,14 @@ Known limits: tracks without a layout are not supported yet, and only races (not
 
 To update, download the new `CrashReport.exe` and double-click it; your settings stay. To remove it: Settings > Data > Uninstall in CrashReport, or Windows Settings > Apps > Installed apps > CrashReport > Uninstall. It removes everything CrashReport made (also its OBS profile, and it puts OBS's websocket settings back) and asks whether your race logs and videos should go too.
 
+## Settings
+
+**Settings** (top right) has two tabs. **Setup** runs the same PC checks as the first-run setup, any time, and holds your LFM account (LFM or LFM+). **Data** shows how much space CrashReport uses and where, how long it keeps videos and race logs (never deleted while you can still report the race), can send a video to the Recycle Bin once its report is done, and has the uninstall.
+
+| Setup | Data |
+| --- | --- |
+| ![Settings, Setup tab: the PC checks with a Fix it button, and the LFM account](docs/images/settings-setup.png) | ![Settings, Data tab: keep times for videos and race logs, delete a video once its report is done, uninstall](docs/images/settings-data.png) |
+
 ## Before you use it
 
 - **Use at your own risk.** CrashReport is provided as is, without warranty of any kind (see the [MIT license](LICENSE)). It is an independent hobby project, not made by or affiliated with Low Fuel Motorsport, Kunos Simulazioni, Custom Shaders Patch or OBS.
@@ -59,7 +71,7 @@ To update, download the new `CrashReport.exe` and double-click it; your settings
 This is early, and the best way to make it better is to hear how it works for you. **Please [open an issue](../../issues/new/choose)** for anything: a bug, a confusing step, a video LFM rejected, a missing feature, or just "it worked on my setup". Useful to include:
 
 - what you did and what happened (a screenshot helps),
-- your Windows, CSP, OBS and CrashReport versions (the version is at the bottom of the setup),
+- your Windows, CSP, OBS and CrashReport versions (the version is at the bottom left of Settings),
 - for a failed recording: the newest file in `Documents\CrashReport\director\` (it lists what the tool did).
 
 Please don't post other drivers' names, race logs or your OBS password in public issues.

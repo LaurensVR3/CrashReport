@@ -17,7 +17,7 @@ a = Analysis(
     [str(TOOLS / "report_app.pyw")],
     pathex=[str(TOOLS)],
     datas=datas,
-    hiddenimports=["app_api", "checks", "install", "races", "obs_control", "make_package", "find_incidents",
+    hiddenimports=["app_api", "checks", "cleanup", "install", "races", "obs_control", "make_package", "find_incidents",
                    "validate_package", "version", "paths", "demo"],
     excludes=["tkinter", "_tkinter"],
 )

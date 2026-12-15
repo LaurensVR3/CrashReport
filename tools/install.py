@@ -6,17 +6,20 @@ tools/setup.ps1 and the link to app/CrashReport.
   entry in Windows' Installed apps, then starts the installed copy. Running a newer download updates it.
 - install_app(ac_dir): puts the in-game app into <AC>\\apps\\lua\\CrashReport, or updates its files. A user's
   settings.ini is never replaced. A link there (a developer's) is left alone.
-- uninstall(): what Installed apps > Uninstall runs. Race logs and videos in Documents\\CrashReport stay.
+- uninstall(): what Installed apps > Uninstall (or Settings > Uninstall) runs: every file CrashReport made goes,
+  OBS's websocket settings are put back; race logs and videos go only if the user says so (D36).
 Nothing here uses the network.
 """
 import ctypes
 import os
+import re
 import shutil
 import subprocess
 import sys
 import winreg
 from pathlib import Path
 
+import cleanup
 import paths
 import races
 from version import VERSION
@@ -25,6 +28,8 @@ EXE_NAME = "CrashReport.exe"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CrashReport"
 CSIDL_PROGRAMS, CSIDL_DESKTOPDIRECTORY = 0x02, 0x10
 NO_WINDOW = subprocess.CREATE_NO_WINDOW
+OBS_DIR = Path(os.environ.get("APPDATA", "")) / "obs-studio"
+OBS_NAME = "CrashReport"  # the profile and scene collection app/CrashReport/obs.lua makes (D19)
 
 
 def message(text: str, ask: bool = False) -> bool:
@@ -108,16 +113,84 @@ def install_app(ac_dir: Path, src: Path = paths.APP_SRC) -> str:
     return "updated" if changed else "up to date"
 
 
+def data_folders(ini) -> list[Path]:
+    """Every data folder CrashReport used: the current one and the earlier ones (settings.ini [DATA])."""
+    found = []
+    for folder in [races.output_dir(ini), *cleanup.data_settings(ini)["old_output_dirs"]]:
+        if folder.is_dir() and all(folder.resolve() != f.resolve() for f in found):
+            found.append(folder)
+    return found
+
+
+def obs_current(obs_dir: Path) -> set[str]:
+    """OBS's current profile and scene collection (global.ini before OBS 31, user.ini since;
+    TODO(verify) the file name on the rig's OBS)."""
+    names = set()
+    for name in ("user.ini", "global.ini"):
+        path = obs_dir / name
+        if path.is_file():
+            text = path.read_text(encoding="utf-8-sig", errors="replace")
+            names |= set(re.findall(r"^(?:Profile|ProfileDir|SceneCollection|SceneCollectionFile)=(.*?)\s*$", text, re.M))
+    return names
+
+
+def remove_traces(delete_data: bool, folders: list[Path], obs_dir: Path = OBS_DIR, ac_docs: Path | None = None,
+                  local_dir: Path = paths.LOCAL / "CrashReport") -> list[str]:
+    """Uninstall (D36): everything CrashReport made outside its program folder and the in-game app. Returns
+    notes for what had to stay."""
+    notes = []
+    ac_docs = ac_docs or races.documents() / "Assetto Corsa"
+    # OBS: CrashReport's own profile and scene collection (app/CrashReport/obs.lua), and the websocket
+    # settings put back as they were (obs_control.prepare_websocket kept a backup).
+    if OBS_NAME in obs_current(obs_dir):
+        notes.append("OBS still has CrashReport's profile or scene collection selected, so it stays. "
+                     "Pick your own in OBS, then delete the one named CrashReport.")
+    else:
+        shutil.rmtree(obs_dir / "basic" / "profiles" / OBS_NAME, ignore_errors=True)
+        for scene in (obs_dir / "basic" / "scenes").glob(f"{OBS_NAME}.json*"):
+            scene.unlink(missing_ok=True)
+    config = obs_dir / "plugin_config" / "obs-websocket" / "config.json"
+    backup = config.with_name(config.name + ".crashreport-backup")
+    if backup.is_file():
+        shutil.copyfile(backup, config)
+        backup.unlink()
+    # Assetto Corsa: replay autosave stays on (useful anyway); the wizard's backup goes. A backup left by an
+    # interrupted replay run holds the user's own settings: put it back, as ac_offline.ps1 would have.
+    cfg = ac_docs / "cfg"
+    (cfg / "replay.ini.crashreport-setup-backup").unlink(missing_ok=True)
+    for left in cfg.glob("*.crashreport-backup"):
+        shutil.copyfile(left, cfg / left.name[: -len(".crashreport-backup")])
+        left.unlink()
+    for folder in folders:
+        for copy in cleanup.replay_copies(folder, ac_docs / "replay"):
+            copy.unlink(missing_ok=True)
+        if delete_data:
+            cleanup.remove_data(folder)
+    shutil.rmtree(local_dir, ignore_errors=True)  # settings without AC, and the window's WebView2 data
+    return notes
+
+
 def uninstall(target_dir: Path = paths.INSTALL_DIR) -> None:
+    """What Installed apps > Uninstall runs, and Settings > Uninstall (D36): every file CrashReport made goes;
+    the race logs and videos only if the user says so."""
     ac = races.find_ac_dir()
     app = paths.app_dir(ac) if ac else None
-    if not message("Remove CrashReport from this PC?\n\nThis removes the program, its icons and the in-game app"
-                   + (f" ({app})" if app else "") + ". Your race logs and videos in Documents\\CrashReport stay.",
+    if not message("Remove CrashReport from this PC?\n\nThis removes the program, its icons, the in-game app and "
+                   "what CrashReport set up in OBS. Next you choose whether your race logs and videos go too.",
                    ask=True):
         return
     if races.running("acs.exe"):
         message("Close Assetto Corsa first, then uninstall again.")
         return
+    if races.running("obs64.exe"):
+        message("Close OBS first, then uninstall again: CrashReport puts OBS's settings back as they were.")
+        return
+    ini = races.read_settings(races.SETTINGS)  # before the in-game app, and its settings.ini, goes
+    folders = data_folders(ini)
+    used = sum(sum(cleanup.usage(f).values()) for f in folders)
+    delete_data = used > 0 and message(
+        f"Also delete your race logs and videos?\n\n{cleanup.human(used)} in\n" + "\n".join(f"  {f}" for f in folders)
+        + "\n\nYes deletes them for good. No keeps them; you can delete the folder yourself later.", ask=True)
     for lnk in shortcuts():
         lnk.unlink(missing_ok=True)
     try:
@@ -126,14 +199,16 @@ def uninstall(target_dir: Path = paths.INSTALL_DIR) -> None:
         pass
     if app and app.is_dir() and not paths.is_link(app):
         shutil.rmtree(app, ignore_errors=True)
-    message("CrashReport is removed.")
-    # This exe runs from target_dir, so the folder goes once it has exited: this process and, in a onefile
-    # build, the launcher that started it (its parent), which also holds the exe open.
-    env = dict(os.environ, CR_DIR=str(target_dir), CR_PIDS=f"{os.getpid()},{os.getppid()}")
-    script = ("& { $ids = $env:CR_PIDS -split ',' | ForEach-Object { [int]$_ }; \"waiting for $ids\"; "
-              "Wait-Process -Id $ids -Timeout 60 -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; "
-              "Remove-Item -LiteralPath $env:CR_DIR -Recurse -Force; \"removed: $(-not (Test-Path $env:CR_DIR))\" } "
-              "*> (Join-Path $env:TEMP 'crashreport-uninstall.log')")  # what happened, for a bug report
+    notes = remove_traces(delete_data, folders)
+    message("CrashReport is removed." + "".join(f"\n\n{n}" for n in notes))
+    # This exe runs from target_dir, so the folder goes once every CrashReport process has exited: this one,
+    # in a onefile build the launcher that started it, and a window that started this uninstall. A log in
+    # TEMP only if the folder could not be removed (for a bug report).
+    env = dict(os.environ, CR_DIR=str(target_dir))
+    script = ("& { Get-Process -Name CrashReport -ErrorAction SilentlyContinue | Wait-Process -Timeout 60 "
+              "-ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; "
+              "try { Remove-Item -LiteralPath $env:CR_DIR -Recurse -Force -ErrorAction Stop } "
+              "catch { $_ | Out-String | Set-Content (Join-Path $env:TEMP 'crashreport-uninstall.log') } }")
     # CREATE_NO_WINDOW, not DETACHED_PROCESS: without a console PowerShell exits at once and runs nothing.
     # Started in TEMP: a process whose working folder is target_dir would keep it from being deleted.
     subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],

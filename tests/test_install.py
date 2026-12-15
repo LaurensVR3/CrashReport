@@ -94,3 +94,84 @@ class InstallSelfTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UninstallTests(unittest.TestCase):
+    """remove_traces (D36) against a made-up user profile."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.obs = self.tmp / "obs-studio"
+        (self.obs / "basic" / "profiles" / "CrashReport").mkdir(parents=True)
+        (self.obs / "basic" / "profiles" / "Mine").mkdir()
+        (self.obs / "basic" / "profiles" / "CrashReport" / "basic.ini").write_text("x", encoding="utf-8")
+        scenes = self.obs / "basic" / "scenes"
+        scenes.mkdir()
+        for name in ("CrashReport.json", "CrashReport.json.bak", "Mine.json"):
+            (scenes / name).write_text("{}", encoding="utf-8")
+        (self.obs / "user.ini").write_text("[Basic]\nProfile=Mine\nProfileDir=Mine\nSceneCollection=Mine\n"
+                                          "SceneCollectionFile=Mine\n", encoding="utf-8")
+        ws = self.obs / "plugin_config" / "obs-websocket"
+        ws.mkdir(parents=True)
+        (ws / "config.json").write_text('{"server_enabled": true, "server_password": "ours"}', encoding="utf-8")
+        (ws / "config.json.crashreport-backup").write_text('{"server_enabled": false}', encoding="utf-8")
+        self.ac = self.tmp / "Assetto Corsa"
+        cfg = self.ac / "cfg"
+        cfg.mkdir(parents=True)
+        (cfg / "replay.ini").write_text("[AUTOSAVE]\nENABLED=1\n", encoding="utf-8")
+        (cfg / "replay.ini.crashreport-setup-backup").write_text("[AUTOSAVE]\nENABLED=0\n", encoding="utf-8")
+        (cfg / "race.ini").write_text("crashreport's offline race\n", encoding="utf-8")
+        (cfg / "race.ini.crashreport-backup").write_text("the user's race\n", encoding="utf-8")
+        self.out = self.tmp / "CrashReport"
+        (self.out / "logs").mkdir(parents=True)
+        (self.out / "logs" / "a.jsonl").write_text("{}", encoding="utf-8")
+        (self.out / "runs" / "1").mkdir(parents=True)
+        (self.out / "runs" / "1" / "run.txt").write_text("replay: AC_R_x.acreplay, track: t/l\n", encoding="utf-8")
+        (self.ac / "replay").mkdir()
+        (self.ac / "replay" / "AC_R_x.acreplay").write_bytes(b"copy")
+        self.local = self.tmp / "Local" / "CrashReport"
+        (self.local / "webview").mkdir(parents=True)
+
+    def remove(self, delete_data: bool) -> list[str]:
+        return install.remove_traces(delete_data, [self.out], self.obs, self.ac, self.local)
+
+    def test_everything_goes_but_the_data_by_choice(self):
+        self.assertEqual(self.remove(False), [])
+        self.assertFalse((self.obs / "basic" / "profiles" / "CrashReport").exists())
+        self.assertTrue((self.obs / "basic" / "profiles" / "Mine").is_dir())
+        self.assertEqual(sorted(p.name for p in (self.obs / "basic" / "scenes").iterdir()), ["Mine.json"])
+        ws = self.obs / "plugin_config" / "obs-websocket"
+        self.assertEqual((ws / "config.json").read_text(encoding="utf-8"), '{"server_enabled": false}')
+        self.assertFalse((ws / "config.json.crashreport-backup").exists())
+        cfg = self.ac / "cfg"
+        self.assertEqual(sorted(p.name for p in cfg.iterdir()), ["race.ini", "replay.ini"])
+        self.assertEqual((cfg / "race.ini").read_text(encoding="utf-8"), "the user's race\n")
+        self.assertIn("ENABLED=1", (cfg / "replay.ini").read_text(encoding="utf-8"))  # autosave stays on
+        self.assertFalse((self.ac / "replay" / "AC_R_x.acreplay").exists())
+        self.assertFalse(self.local.exists())
+        self.assertTrue((self.out / "logs" / "a.jsonl").is_file())
+
+    def test_data_too(self):
+        self.remove(True)
+        self.assertFalse(self.out.exists())
+
+    def test_obs_profile_in_use_stays(self):
+        (self.obs / "user.ini").write_text("[Basic]\nProfile=CrashReport\n", encoding="utf-8")
+        [note] = self.remove(False)
+        self.assertIn("CrashReport", note)
+        self.assertTrue((self.obs / "basic" / "profiles" / "CrashReport").is_dir())
+
+    def test_no_websocket_backup_leaves_config(self):
+        ws = self.obs / "plugin_config" / "obs-websocket"
+        (ws / "config.json.crashreport-backup").unlink()
+        self.remove(False)
+        self.assertIn("ours", (ws / "config.json").read_text(encoding="utf-8"))
+
+    def test_data_folders(self):
+        other = self.tmp / "D" / "CrashReport"
+        other.mkdir(parents=True)
+        ini = configparser.ConfigParser(inline_comment_prefixes=(";",), interpolation=None)
+        ini.read_string(f"[OUTPUT]\noutput_dir = {self.out}\n[DATA]\nold_output_dirs = {other}|{self.out}|"
+                        f"{self.tmp / 'gone'}\n")
+        self.assertEqual(install.data_folders(ini), [self.out, other])

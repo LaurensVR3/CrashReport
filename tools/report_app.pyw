@@ -156,7 +156,9 @@ def main():
         return True
     window.events.closing += closing
     window.events.shown += lambda: decorate(window, dark)
-    webview.start()
+    # WebView2's data in a known folder (pywebview deletes it on close in private mode; uninstall removes the
+    # folder too, D36) instead of a random one in TEMP.
+    webview.start(private_mode=True, storage_path=str(paths.LOCAL / "CrashReport" / "webview"))
 
 
 if __name__ == "__main__":

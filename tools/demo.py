@@ -54,6 +54,9 @@ class DemoApi(app_api.Api):
             r3.log: [_video(r3, 1, 4, ["#12 | Sam Example"], filed=True, url="https://youtu.be/aBcD3fGh1jK")],
         }
         self._races = []
+        self._data = {"keep_logs_days": 7, "keep_videos_days": 14, "delete_video_when_done": False,
+                      "old_output_dirs": []}
+        self._folder = "C:\\Users\\You\\Documents\\CrashReport"
 
     def _list_races(self):
         return self._demo
@@ -82,14 +85,16 @@ class DemoApi(app_api.Api):
         return {"ok": True, "message": ""}
 
     def set_filed(self, report, filed):
-        app_api.set_done(self._report(report), filed=filed)
-        return {"ok": True}
+        data = self._report(report)
+        app_api.set_done(data, filed=filed)
+        return {"ok": True, "deleted": self._delete_when_done(data)}
 
     def set_not_reported(self, report, reason):
         if reason not in app_api.NOT_REPORTED:
             return {"ok": False}
-        app_api.set_done(self._report(report), not_reported=reason)
-        return {"ok": True}
+        data = self._report(report)
+        app_api.set_done(data, not_reported=reason)
+        return {"ok": True, "deleted": self._delete_when_done(data)}
 
     def play(self, path):
         pass
@@ -129,6 +134,58 @@ class DemoApi(app_api.Api):
             super()._work(todo, total_steps, total_seconds)
         finally:
             app_api.obs_control.start, app_api.races.running, app_api.races.find_ac_dir = real
+
+    # Settings > Data, in memory only
+    def cleanup(self):
+        return {"bytes": 0, "videos": 0, "text": ""}
+
+    def settings(self):
+        default = "C:\\Users\\You\\Documents\\CrashReport"
+        done = [v for vs in self._demo_videos.values() for v in vs
+                if (v.get("filed") or v.get("not_reported")) and not v["video"].get("deleted")]
+        return {"version": app_api.VERSION, "frozen": True, "folder": self._folder,
+                "is_default": self._folder == default, "default_folder": default,
+                "keep_logs_days": self._data["keep_logs_days"], "keep_videos_days": self._data["keep_videos_days"],
+                "delete_video_when_done": self._data["delete_video_when_done"],
+                "choices": list(app_api.cleanup.KEEP_CHOICES),
+                "usage": {"logs": "84 MB", "videos": "1.6 GB", "other": "12 MB", "total": "1.7 GB"},
+                "usage_bytes": {"logs": 84 << 20, "videos": 1640 << 20, "other": 12 << 20},
+                "done_videos": len(done), "done_bytes": f"{len(done) * 180} MB"}
+
+    def preview_keep(self, keep_logs_days, keep_videos_days):
+        shorter = 0 < int(keep_videos_days) < 30
+        return {"files": 3 if shorter else 0, "bytes": (540 << 20) if shorter else 0, "videos": 3 if shorter else 0,
+                "size": "540 MB" if shorter else "0 bytes"}
+
+    def set_data(self, key, value):
+        self._data[key] = bool(value) if key == "delete_video_when_done" else int(value)
+        return {"ok": True, "freed": "", "settings": self.settings()}
+
+    def delete_done_videos(self):
+        n = 0
+        for videos in self._demo_videos.values():
+            for v in videos:
+                if (v.get("filed") or v.get("not_reported")) and not v["video"].get("deleted"):
+                    v["video"]["deleted"] = {"why": "done"}
+                    n += 1
+        return {"videos": n, "size": f"{n * 180} MB", "settings": self.settings()}
+
+    def _delete_when_done(self, data):
+        if self._data["delete_video_when_done"] and (data.get("filed") or data.get("not_reported")):
+            data["video"]["deleted"] = {"why": "done"}
+            return True
+        return False
+
+    def choose_folder(self):
+        self._folder = "D:\\Racing\\CrashReport"
+        return {"ok": True, "message": "", "settings": self.settings()}
+
+    def default_folder(self):
+        self._folder = "C:\\Users\\You\\Documents\\CrashReport"
+        return {"ok": True, "message": "", "settings": self.settings()}
+
+    def uninstall(self):
+        return {"ok": False, "message": "This is the demo: nothing to uninstall."}
 
     def setup_checks(self):
         return [

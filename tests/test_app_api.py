@@ -130,5 +130,55 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(self.api.state()["setup_done"])
 
 
+    # --- Settings > Data (D35) --------------------------------------------------------------------------
+    def test_data_settings_round_trip(self):
+        s = self.api.settings()
+        self.assertEqual((s["keep_logs_days"], s["keep_videos_days"], s["delete_video_when_done"]), (7, 14, False))
+        self.assertEqual(s["folder"], str(self.out))
+        self.assertEqual(s["usage_bytes"]["logs"], self.log.stat().st_size)
+        self.assertFalse(self.api.set_data("keep_logs_days", 3)["ok"])  # not a choice the page offers
+        self.assertFalse(self.api.set_data("output_dir", "C:\\")["ok"])
+        r = self.api.set_data("keep_videos_days", 30)
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["settings"]["keep_videos_days"], 30)
+        self.assertIn("keep_videos_days = 30", races.SETTINGS.read_text(encoding="utf-8"))
+        self.assertTrue(self.api.set_data("delete_video_when_done", True)["settings"]["delete_video_when_done"])
+
+    def test_delete_when_done(self):
+        card = self.api.videos(self.api.state()["races"][0]["id"])["cards"][0]
+        self.assertFalse(self.api.set_filed(card["report"], True)["deleted"])  # switch off: the video stays
+        self.api.set_filed(card["report"], False)
+        self.api.set_data("delete_video_when_done", True)
+        with mock.patch.object(app_api.cleanup, "recycle", side_effect=lambda p: p.unlink() or True) as recycle:
+            self.assertTrue(self.api.set_filed(card["report"], True)["deleted"])
+        recycle.assert_called_once_with(self.video)
+        saved = json.loads(self.report.read_text(encoding="utf-8"))
+        self.assertEqual(saved["video"]["deleted"]["why"], "done")
+        [card] = self.api.videos(self.api.state()["races"][0]["id"])["cards"]
+        self.assertTrue(card["deleted"])  # the card stays, without its video
+
+    def test_delete_done_videos(self):
+        card = self.api.videos(self.api.state()["races"][0]["id"])["cards"][0]
+        self.api.set_not_reported(card["report"], "racing incident")
+        self.assertEqual(self.api.settings()["done_videos"], 1)
+        with mock.patch.object(app_api.cleanup, "recycle", side_effect=lambda p: p.unlink() or True):
+            self.assertEqual(self.api.delete_done_videos()["videos"], 1)
+        self.assertEqual(self.api.settings()["done_videos"], 0)
+
+    def test_new_folder_starts_fresh(self):
+        new = self.tmp / "elsewhere"
+        with mock.patch.object(races, "running", return_value=False):
+            r = self.api._set_folder(new)
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["settings"]["folder"], str(new))
+        self.assertEqual(self.api.state()["races"], [])  # the old folder's races stay there
+        self.assertTrue(self.log.is_file())
+        ini = races.read_settings(races.SETTINGS)
+        self.assertEqual(app_api.cleanup.data_settings(ini)["old_output_dirs"], [self.out])
+
+    def test_folder_not_while_ac_runs(self):
+        self.assertFalse(self.api.default_folder()["ok"])  # running() is True for all
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,7 +5,7 @@
 const api = () => window.pywebview.api;
 const S = {
   state: null, selected: null, cards: [], uploadFor: null, lastRefresh: 0,
-  unfolded: new Set(), thumbs: new Map(), recording: null,
+  unfolded: new Set(), thumbs: new Map(), recording: null, render: 0,
 };
 
 // --- tiny DOM helpers ------------------------------------------------------------------------------
@@ -34,6 +34,13 @@ const ICONS = {
   open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   flag: '<path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   film: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" stroke="currentColor" stroke-width="1.6"/>',
+  gear: '<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  wrench: '<path d="M14.5 4.2a4.8 4.8 0 00-5.9 6.3L3.8 15.3a1.9 1.9 0 002.7 2.7l4.8-4.8a4.8 4.8 0 006.3-5.9l-2.9 2.9-2.5-.7-.7-2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  disk: '<ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  shield: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };
 function icon(name) {
   const t = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -43,11 +50,12 @@ function icon(name) {
   return t;
 }
 function plural(n, word) { return `${n} ${word}${n === 1 ? "" : "s"}`; }
-function toast(text) {
+function toast(text, action, ms) {  // action: { label, onclick }, e.g. Open Recycle Bin
   document.querySelectorAll(".toast").forEach((t) => t.remove());
-  const t = h("div", { class: "toast", role: "status" }, text);
+  const t = h("div", { class: "toast", role: "status" }, text,
+    action ? h("button", { class: "toast-action", onclick: () => { t.remove(); action.onclick(); } }, action.label) : null);
   document.body.append(t);
-  setTimeout(() => t.remove(), 2200);
+  setTimeout(() => t.remove(), ms || (action ? 6000 : 2200));
 }
 async function call(name, ...args) {
   try {
@@ -66,16 +74,32 @@ function plate(driver, cls = "plate", attrs = {}) {
 }
 
 // --- dialogs ---------------------------------------------------------------------------------------
-function closeLayer() { $("layer").replaceChildren(); }
-function dialog(title, body, actions) {
-  const close = h("button", { class: "btn", onclick: closeLayer }, "Close");
+// Overlays stack: a dialog opens on top of Settings or the recording, and closing it shows what was below.
+function topLayer() { return $("layer").lastElementChild; }
+function closeLayer() {
+  const top = topLayer();
+  if (!top) return;
+  top.remove();
+  if (top.onClose) top.onClose();
+}
+function closeAll() { while (topLayer()) closeLayer(); }
+function pushLayer(sheet, onClose, sticky) {  // sticky: a click beside the sheet doesn't close it
+  const overlay = h("div", { class: "overlay", onclick: (e) => !sticky && e.target === e.currentTarget && closeLayer() }, sheet);
+  overlay.onClose = onClose;
+  $("layer").append(overlay);
+  return overlay;
+}
+function dialog(title, body, actions, closeLabel = "Close", focusClose = false) {
+  const close = h("button", { class: "btn", onclick: closeLayer }, closeLabel);
   const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" },
     h("h2", {}, title), body, h("div", { class: "actions" }, actions || [], close));
-  $("layer").replaceChildren(h("div", { class: "overlay", onclick: (e) => e.target === e.currentTarget && closeLayer() }, sheet));
-  (sheet.querySelector(".actions .btn.go") || close).focus();
+  pushLayer(sheet);
+  ((!focusClose && sheet.querySelector(".actions .btn.go")) || close).focus();
 }
-function confirmDialog(title, text, yes, onYes) {
-  dialog(title, [h("p", {}, text)], [h("button", { class: "btn go", onclick: () => { closeLayer(); onYes(); } }, yes)]);
+// destructive: Enter keeps things as they are (the safe button has the focus)
+function confirmDialog(title, text, yes, onYes, cancel = "Cancel", destructive = false) {
+  dialog(title, [].concat(text).map((t) => (t instanceof Node ? t : h("p", {}, t))),
+    [h("button", { class: "btn go", onclick: () => { closeLayer(); onYes(); } }, yes)], cancel, destructive);
 }
 const REASONS = {
   steam: ["Steam isn't running", "Assetto Corsa needs Steam to play the replay. Start Steam, wait until it has opened, then press the button again.",
@@ -83,8 +107,8 @@ const REASONS = {
   ac_open: ["Assetto Corsa is open", "Close Assetto Corsa, then press the button again. CrashReport starts it by itself to play the replay."],
   busy: ["Already recording", "Wait until the recording says it is done."],
   closed: ["Too late to report", "LFM no longer takes reports for this race."],
-  no_replay: ["The replay is missing", "Assetto Corsa's autosaved replay of this race is missing, so it can't be recorded. Open Setup to turn replay autosave on for next time.",
-    () => h("button", { class: "btn go", onclick: () => { closeLayer(); openSetup(1); } }, "Open Setup")],
+  no_replay: ["The replay is missing", "Assetto Corsa's autosaved replay of this race is missing, so it can't be recorded. Turn replay autosave on in Settings for next time.",
+    () => h("button", { class: "btn go", onclick: () => openSettings("setup") }, "Open Settings")],
   no_incidents: ["Nothing to report", "There are no car-to-car incidents of yours in this race."],
   nothing: ["Nothing to record", "Every race already has its videos."],
   gone: ["This race is gone", "The list has been refreshed."],
@@ -100,7 +124,7 @@ function renderStatus(items) {
   const box = $("status");
   if (!items.length) return box.replaceChildren(h("span", { class: "pill ok" }, "Ready to record"));
   box.replaceChildren(...items.map((it) => h("span", { class: "pill warn" }, it.text,
-    h("button", { class: "btn small", onclick: () => it.action === "setup" ? openSetup(1) : api().open(it.action) }, it.label))));
+    h("button", { class: "btn small", onclick: () => it.action === "setup" ? openSettings("setup") : api().open(it.action) }, it.label))));
 }
 
 function renderTodo(todo) {
@@ -133,7 +157,7 @@ function renderRaces() {
 const EMPTY = {
   "new": ["film", "No videos yet", "Press Make report videos at the top to record this race's incidents."],
   "no incidents": ["flag", "A clean race", "No car-to-car incidents of yours in this race. Nothing to report."],
-  "no replay": ["warn", "The replay is missing", "Assetto Corsa's autosaved replay of this race is missing, so it can't be recorded. Turn replay autosave on for next time in Setup.", "setup"],
+  "no replay": ["warn", "The replay is missing", "Assetto Corsa's autosaved replay of this race is missing, so it can't be recorded. Turn replay autosave on for next time in Settings.", "setup"],
   "window closed": ["flag", "Too late to report", "LFM no longer takes reports for this race."],
 };
 
@@ -143,7 +167,7 @@ async function renderRace() {
   if (!race) {
     box.replaceChildren(h("div", { class: "empty" }, icon("flag"), h("h2", {}, "No races yet"),
       h("p", {}, "Race on LFM with Assetto Corsa as usual: CrashReport's in-game app logs each race. Come back here after the race."),
-      h("button", { class: "btn", onclick: () => openSetup(0) }, "Check my setup")));
+      h("button", { class: "btn", onclick: () => openSettings("setup") }, "Check my setup")));
     return;
   }
   const clock = h("div", { class: `clock${race.urgent ? " urgent" : ""}` },
@@ -156,14 +180,14 @@ async function renderRace() {
     h("div", { class: "grow" }), clock);
   box.replaceChildren(head);
 
-  const id = race.id;
-  const v = await call("videos", id);
-  if (S.selected !== id) return;  // another race was picked meanwhile
+  const turn = ++S.render;
+  const v = await call("videos", race.id);
+  if (turn !== S.render) return;  // another race was picked, or the list refreshed, meanwhile
   S.cards = v.cards;
   if (!v.cards.length) {
     const [ic, title, text, action] = EMPTY[v.empty] || ["film", "Nothing here", ""];
     box.append(h("div", { class: "empty" }, icon(ic), h("h2", {}, title), h("p", {}, text),
-      action ? h("button", { class: "btn", onclick: () => openSetup(1) }, "Open Setup") : null));
+      action ? h("button", { class: "btn", onclick: () => openSettings("setup") }, "Open Settings") : null));
     return;
   }
   box.append(h("div", { class: "note" }, icon("warn"),
@@ -207,19 +231,22 @@ function card(c) {
     onclick: () => { if (!isDone(c)) return; S.unfolded.has(c.report) ? S.unfolded.delete(c.report) : S.unfolded.add(c.report); el.replaceWith(card(c)); } },
   h("div", { class: "lap" }, h("small", {}, `Video ${c.n} of ${c.of}`), `Lap ${c.lap}`),
   h("div", { class: "vs" }, vs),
-  c.not_reported ? h("span", { class: "fold-hint" }, NOT_REPORTED[c.not_reported]) :
-    folded ? h("span", { class: "fold-hint" }, "Filed") :
+  c.not_reported ? h("span", { class: "fold-hint" }, NOT_REPORTED[c.not_reported] + (c.deleted ? " · video deleted" : "")) :
+    folded ? h("span", { class: "fold-hint" }, "Filed" + (c.deleted ? " · video deleted" : "")) :
       h("div", { class: "steps-legend" }, names.map((n, i) => h("span", { class: cls(i) }, n))));
   el.append(head);
 
-  // left: the picture, to play the video
+  // left: the picture, to play the video (or what's left of it: the video was deleted, D35)
   const img = h("img", { alt: "" });
-  const shot = h("button", { class: "shot", title: "Play the video", onclick: () => api().play(c.file) },
-    c.has_thumb ? img : null, h("span", { class: "play" }, icon("play")));
+  const shot = c.deleted
+    ? h("div", { class: "shot gone" }, c.has_thumb ? img : null, h("span", { class: "gone-label" }, icon("trash"), "Video deleted"))
+    : h("button", { class: "shot", title: "Play the video", onclick: () => api().play(c.file) },
+      c.has_thumb ? img : null, h("span", { class: "play" }, icon("play")));
   if (c.has_thumb) loadThumb(c.report, img);
   const left = h("div", { class: "left" }, shot, h("div", { class: "shot-caption" },
-    h("span", { class: "watch" }, "Watch it first. "), h("span", { class: "selectable" }, c.name), h("br"),
-    h("button", { class: "btn small", onclick: () => api().show_file(c.file) }, "Show file")));
+    c.deleted ? h("span", { class: "watch" }, "Deleted to save space. ") : h("span", { class: "watch" }, "Watch it first. "),
+    h("span", { class: "selectable" }, c.name), h("br"),
+    c.deleted ? null : h("button", { class: "btn small", onclick: () => api().show_file(c.file) }, "Show file")));
 
   // right: the three steps
   const right = h("div", {}, stepUpload(c, at), stepReport(c, at), stepFiled(c, at));
@@ -271,7 +298,7 @@ function stepUpload(c, at) {
   return step(1, at, "Upload the video",
     h("p", {}, "Upload to YouTube opens YouTube in your browser, selects the video in Explorer and copies its title. Drag the video into YouTube, paste the title (Ctrl+V), set Visibility to Unlisted and publish. Then copy the video's link: it fills in here when you come back."),
     h("div", { class: "row" },
-      h("button", { class: "btn", onclick: () => { S.uploadFor = c.report; api().upload(c.file); } }, icon("upload"), "Upload to YouTube"),
+      h("button", { class: "btn", disabled: c.deleted, onclick: () => { S.uploadFor = c.report; api().upload(c.file); } }, icon("upload"), "Upload to YouTube"),
       copyButton(c.description, "Copy description")),
     field, state,
     h("div", { class: "aside" }, "No YouTube? If LFM's form offers Upload Report Video (LFM+, up to 3 min), drag the file in there instead."));
@@ -332,23 +359,25 @@ function stepFiled(c, at) {
 }
 
 async function toggleFiled(c) {
-  await call("set_filed", c.report, !c.filed);
+  const r = await call("set_filed", c.report, !c.filed);
   c.filed = !c.filed;
   c.not_reported = "";
-  doneChanged(c, c.filed ? "Marked as filed" : null);
+  doneChanged(c, c.filed ? "Marked as filed" : null, r.deleted);
 }
 
 async function setNotReported(c, reason) {
-  await call("set_not_reported", c.report, reason);
+  const r = await call("set_not_reported", c.report, reason);
   c.not_reported = reason;
   c.filed = false;
-  doneChanged(c, reason ? "Not reporting this one" : null);
+  doneChanged(c, reason ? "Not reporting this one" : null, r.deleted);
 }
 
-async function doneChanged(c, message) {
+async function doneChanged(c, message, deleted) {
   S.unfolded.delete(c.report);
+  if (deleted) c.deleted = true;
   rerenderCard(c, null);
-  if (message) toast(message);
+  if (deleted) toast(`${message}. Its video went to the Recycle Bin`, { label: "Open Recycle Bin", onclick: () => api().open("recycle") });
+  else if (message) toast(message);
   const st = await call("state");
   S.state = st;
   renderRaces();
@@ -414,7 +443,7 @@ const ui = {
       R.eta.textContent = ev.left || "";
     } else if (ev.type === "done") {
       S.recording = null;
-      closeLayer();
+      closeAll();
       if (ev.errors.length) {
         dialog("Something went wrong", [h("p", {}, ev.videos ? `${plural(ev.videos, "video")} made, but:` : "No videos were made:"),
           h("ul", { class: "errors" }, ev.errors.map((e) => h("li", {}, e))),
@@ -431,7 +460,53 @@ const ui = {
 };
 window.ui = ui;
 
-// --- setup wizard ----------------------------------------------------------------------------------
+// --- setup: the PC checks and the LFM account, in the first-run wizard and in Settings ----------------
+function checksList() {
+  const list = h("div", { class: "checks" }, h("p", { class: "muted" }, "Checking your PC..."));
+  const render = async () => {
+    const rows = await call("setup_checks");
+    list.replaceChildren(...rows.map((r) => {
+      let action = null;
+      if (r.fix) action = h("button", { class: "btn small", onclick: async () => {
+        action.disabled = true;
+        const res = await call("setup_fix", r.id);
+        res.ok ? toast(res.message) : dialog(`${r.title}: not fixed`, [h("p", { class: "selectable" }, res.message)]);
+        render();
+      } }, r.fix);
+      else if (r.link) action = h("button", { class: "btn small", onclick: () => api().open(r.link.open) }, icon("open"), r.link.label);
+      return h("div", { class: `check ${r.ok ? "ok" : "bad"}` },
+        h("div", { class: "mark" }, icon(r.ok ? "check" : "warn")),
+        h("div", {}, h("strong", {}, r.title), h("span", {}, r.detail)), action || h("span"));
+    }));
+    const bad = rows.filter((r) => !r.ok).length;
+    list.append(h("div", { class: "row", style: "margin-top:12px" },
+      h("button", { class: "btn small", onclick: render }, "Check again"),
+      h("span", { class: "muted", style: "font-size:12.5px" }, bad
+        ? `${plural(bad, "item")} to sort out. You can come back to this any time in Settings.`
+        : "All set.")));
+  };
+  render();
+  return list;
+}
+
+function accountChoices() {
+  const pick = async (plus) => {
+    await call("set_account", plus);
+    S.state.lfm_plus = plus;
+    free.classList.toggle("on", !plus); paid.classList.toggle("on", plus);
+    free.setAttribute("aria-checked", String(!plus)); paid.setAttribute("aria-checked", String(plus));
+  };
+  const choice = (plus, title, hours, reports) => h("button", { class: `choice${S.state.lfm_plus === plus ? " on" : ""}`,
+    role: "radio", "aria-checked": String(S.state.lfm_plus === plus), onclick: () => pick(plus) },
+  h("strong", {}, title),
+  h("div", { class: "facts" }, h("div", {}, h("b", {}, `${hours} h`), h("span", {}, "to report")),
+    h("div", {}, h("b", {}, reports), h("span", {}, "reports per race"))));
+  const free = choice(false, "LFM", 48, 2);
+  const paid = choice(true, "LFM+", 72, 3);
+  return h("div", { class: "choices", role: "radiogroup", "aria-label": "Your LFM account" }, free, paid);
+}
+
+// --- first-run wizard --------------------------------------------------------------------------------
 const SETUP_STEPS = 4;
 async function openSetup(at = 0) {
   const sectors = h("div", { class: "sectors" });
@@ -440,8 +515,9 @@ async function openSetup(at = 0) {
   const back = h("button", { class: "btn quiet", onclick: () => go(at - 1) }, "Back");
   const next = h("button", { class: "btn go" });
   const skip = h("button", { class: "btn quiet", onclick: () => { closeLayer(); refresh(true); } }, "Close");
-  $("layer").replaceChildren(h("div", { class: "overlay" }, h("div", { class: "sheet setup", role: "dialog", "aria-modal": "true" },
-    sectors, inner, h("div", { class: "foot" }, skip, where, back, next))));
+  closeAll();
+  pushLayer(h("div", { class: "sheet setup", role: "dialog", "aria-modal": "true" },
+    sectors, inner, h("div", { class: "foot" }, skip, where, back, next)), null, true);
 
   async function go(n) {
     at = Math.max(0, Math.min(SETUP_STEPS - 1, n));
@@ -453,7 +529,7 @@ async function openSetup(at = 0) {
     next.onclick = at === SETUP_STEPS - 1
       ? async () => { await call("finish_setup"); closeLayer(); refresh(true); }
       : () => go(at + 1);
-    inner.replaceChildren(...await [welcome, pcChecks, account, ready][at]());
+    inner.replaceChildren(...[welcome, pcChecks, account, ready][at]());
     next.focus();
   }
 
@@ -465,61 +541,178 @@ async function openSetup(at = 0) {
         h("div", {}, h("b", {}, "2"), h("strong", {}, "Record"), h("span", {}, "Press one button. OBS and Assetto Corsa record every incident by themselves.")),
         h("div", {}, h("b", {}, "3"), h("strong", {}, "Report"), h("span", {}, "Each video gets a card: upload it, copy LFM's fields, mark it filed.")))];
   }
-
-  async function pcChecks() {
-    const list = h("div", {}, h("p", { class: "muted" }, "Checking your PC..."));
-    const render = async () => {
-      const rows = await call("setup_checks");
-      list.replaceChildren(...rows.map((r) => {
-        let action = null;
-        if (r.fix) action = h("button", { class: "btn small", onclick: async () => {
-          action.disabled = true;
-          const res = await call("setup_fix", r.id);
-          res.ok ? toast(res.message) : dialog(`${r.title}: not fixed`, [h("p", { class: "selectable" }, res.message)]);
-          render();
-        } }, r.fix);
-        else if (r.link) action = h("button", { class: "btn small", onclick: () => api().open(r.link.open) }, icon("open"), r.link.label);
-        return h("div", { class: `check ${r.ok ? "ok" : "bad"}` },
-          h("div", { class: "mark" }, icon(r.ok ? "check" : "warn")),
-          h("div", {}, h("strong", {}, r.title), h("span", {}, r.detail)), action || h("span"));
-      }));
-      const bad = rows.filter((r) => !r.ok).length;
-      list.append(h("div", { class: "row", style: "margin-top:12px" },
-        h("button", { class: "btn small", onclick: render }, "Check again"),
-        h("span", { class: "muted", style: "font-size:12.5px" }, bad
-          ? `${plural(bad, "item")} to sort out. You can go on and come back later from Setup.`
-          : "All set.")));
-    };
-    render();
-    return [h("h2", {}, "Check your PC"), h("p", {}, "What CrashReport needs, and buttons to fix what's missing."), list];
+  function pcChecks() {
+    return [h("h2", {}, "Check your PC"), h("p", {}, "What CrashReport needs, and buttons to fix what's missing."), checksList()];
   }
-
   function account() {
-    const pick = async (plus) => {
-      await call("set_account", plus);
-      S.state.lfm_plus = plus;
-      free.classList.toggle("on", !plus); paid.classList.toggle("on", plus);
-    };
-    const choice = (plus, title, hours, reports) => h("button", { class: `choice${S.state.lfm_plus === plus ? " on" : ""}`, onclick: () => pick(plus) },
-      h("strong", {}, title),
-      h("div", { class: "facts" }, h("div", {}, h("b", {}, `${hours} h`), h("span", {}, "to report")),
-        h("div", {}, h("b", {}, reports), h("span", {}, "reports per race"))));
-    const free = choice(false, "LFM", 48, 2);
-    const paid = choice(true, "LFM+", 72, 3);
     return [h("h2", {}, "Your LFM account"),
       h("p", {}, "LFM+ members get more time and more reports per race. CrashReport counts down the right deadline."),
-      h("div", { class: "choices" }, free, paid)];
+      accountChoices()];
   }
-
   function ready() {
     return [h("h2", {}, "You're set"),
       h("div", { class: "how" },
         h("div", {}, h("b", {}, "1"), h("strong", {}, "Race on LFM"), h("span", {}, "With Assetto Corsa as usual. Nothing to do in game.")),
         h("div", {}, h("b", {}, "2"), h("strong", {}, "Open CrashReport"), h("span", {}, "From your desktop, after the race. Press Make report videos.")),
-        h("div", {}, h("b", {}, "3"), h("strong", {}, "Follow the cards"), h("span", {}, "One per video. Watch it, upload it, report it, mark it filed.")))];
+        h("div", {}, h("b", {}, "3"), h("strong", {}, "Follow the cards"), h("span", {}, "One per video. Watch it, upload it, report it, mark it filed."))),
+      h("p", { class: "aside", style: "margin-top:18px" }, "CrashReport keeps videos 2 weeks and race logs 1 week, then deletes them to save space. Change that any time in Settings > Data.")];
   }
 
   go(at);
+}
+
+// --- Settings (D35): Setup and Data -------------------------------------------------------------------
+const KEEP_LABEL = { 7: "1 week", 14: "2 weeks", 30: "1 month", 90: "3 months", 0: "Forever" };
+const TABS = [
+  ["setup", "wrench", "Setup", "Your PC and LFM account"],
+  ["data", "disk", "Data", "Space, folder, cleanup"],
+];
+
+function openSettings(tab = "setup") {
+  const body = h("div", { class: "settings-body" });
+  const buttons = {};
+  const nav = h("nav", { class: "settings-nav", role: "tablist", "aria-orientation": "vertical" },
+    h("div", { class: "settings-title" }, icon("gear"), "Settings"),
+    TABS.map(([id, ic, label, sub]) => (buttons[id] = h("button", { class: "tab", role: "tab", onclick: () => show(id) },
+      icon(ic), h("span", {}, h("strong", {}, label), h("small", {}, sub))))),
+    h("div", { class: "grow" }),
+    h("div", { class: "version" }, `CrashReport ${S.state.version}`));
+  const close = h("button", { class: "btn quiet close", title: "Close (Esc)", "aria-label": "Close", onclick: closeLayer }, icon("x"));
+  closeAll();
+  pushLayer(h("div", { class: "sheet settings", role: "dialog", "aria-modal": "true", "aria-label": "Settings" },
+    nav, h("div", { class: "settings-main" }, close, body)), () => refresh(true));
+
+  async function show(id) {
+    for (const [k, b] of Object.entries(buttons)) {
+      b.classList.toggle("on", k === id);
+      b.setAttribute("aria-selected", String(k === id));
+    }
+    body.replaceChildren(...(id === "setup" ? setupTab() : [await dataTab()]));
+    body.scrollTop = 0;
+  }
+  show(tab);
+}
+
+function setupTab() {
+  return [
+    h("h2", {}, "Setup"),
+    h("p", { class: "lead" }, "What CrashReport needs on this PC. Anything missing has a button to fix it."),
+    h("section", { class: "panel" }, checksList()),
+    h("h3", { class: "section" }, "Your LFM account"),
+    h("p", { class: "lead" }, "LFM+ members get 72 hours and 3 reports per race. CrashReport counts down the right deadline."),
+    accountChoices(),
+    h("div", { class: "settings-foot" }, h("button", { class: "btn quiet small", onclick: () => openSetup(0) }, "Show the welcome guide again")),
+  ];
+}
+
+async function dataTab() {
+  const box = h("div");
+  renderData(box, await call("settings"));
+  return box;
+}
+
+function renderData(box, s) {
+  const u = s.usage_bytes;
+  const total = u.logs + u.videos + u.other;
+  const seg = (k) => (u[k] ? h("span", { class: `seg ${k}`, style: `flex-grow:${u[k]}`, title: `${s.usage[k]}` }) : null);
+  const legend = (k, label) => h("div", { class: `legend ${k}` }, h("i"), h("span", {}, label), h("b", {}, s.usage[k]));
+  const keep = (key, title, text) => {
+    const now = s[key];
+    return h("div", { class: "keep" },
+      h("div", {}, h("strong", {}, title), h("span", {}, text)),
+      h("div", { class: "segmented", role: "radiogroup", "aria-label": `Keep ${title.toLowerCase()}` },
+        s.choices.map((d) => h("button", { class: d === now ? "on" : "", role: "radio", "aria-checked": String(d === now),
+          onclick: () => setKeep(box, s, key, d) }, KEEP_LABEL[d] || `${d} days`))));
+  };
+  const when = s.delete_video_when_done;
+  const sw = h("div", { class: `toggle${when ? " on" : ""}`, role: "switch", tabindex: "0", "aria-checked": String(when),
+    onclick: () => setWhenDone(box, s, !when),
+    onkeydown: (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); setWhenDone(box, s, !when); } } },
+  h("div", {}, h("strong", {}, "Delete a video once its report is done"),
+    h("span", {}, "When you mark a card Filed, or choose not to report it, its video goes to the Recycle Bin. The upload on YouTube stays.")),
+  h("div", { class: "switch" }));
+
+  box.replaceChildren(
+    h("h2", {}, "Data"),
+    h("p", { class: "lead" }, "Race logs and videos take space on your PC. Choose where they go and how long CrashReport keeps them."),
+    h("section", { class: "panel storage" },
+      h("div", { class: "storage-head" },
+        h("div", {}, h("div", { class: "total" }, s.usage.total), h("div", { class: "sub" }, "used by CrashReport")),
+        h("div", { class: "legends" }, legend("videos", "Videos"), legend("logs", "Race logs"), legend("other", "Other"))),
+      h("div", { class: `meter${total ? "" : " empty"}` }, seg("videos"), seg("logs"), seg("other")),
+      h("div", { class: "folder" }, icon("folder"),
+        h("div", { class: "path selectable", title: s.folder }, s.folder),
+        h("button", { class: "btn small", onclick: () => api().open("videos") }, "Open"),
+        h("button", { class: "btn small", onclick: () => changeFolder(box, s, "choose_folder") }, "Change..."),
+        s.is_default ? null : h("button", { class: "btn small quiet", onclick: () => changeFolder(box, s, "default_folder") }, "Use default"))),
+    h("h3", { class: "section" }, "Keep"),
+    h("section", { class: "panel" },
+      keep("keep_videos_days", "Videos", "The videos CrashReport made for your reports."),
+      keep("keep_logs_days", "Race logs", "What the in-game app records, about 20 MB a race. A race's log stays as long as one of its videos does."),
+      h("div", { class: "assure" }, icon("shield"), "Nothing is deleted while you can still report a race.")),
+    h("h3", { class: "section" }, "After reporting"),
+    h("section", { class: "panel" }, sw),
+    s.frozen ? h("section", { class: "panel danger" },
+      h("div", {}, h("strong", {}, "Uninstall CrashReport"),
+        h("span", {}, "Removes the program, the in-game app and what CrashReport set up in OBS. You choose whether your race logs and videos go too.")),
+      h("button", { class: "btn", onclick: uninstall }, "Uninstall...")) : null);
+}
+
+async function setKeep(box, s, key, days) {
+  if (s[key] === days) return;
+  const logs = key === "keep_logs_days" ? days : s.keep_logs_days;
+  const videos = key === "keep_videos_days" ? days : s.keep_videos_days;
+  const apply = async () => {
+    const r = await call("set_data", key, days);
+    if (!r.ok) return;
+    renderData(box, r.settings);
+    toast(r.freed || `Kept ${KEEP_LABEL[days] === "Forever" ? "forever" : `for ${KEEP_LABEL[days]}`}`);
+  };
+  const p = await call("preview_keep", logs, videos);
+  if (!p.bytes) return apply();
+  const what = p.videos ? `${plural(p.videos, "video")} and the race data that goes with them` : "older race logs and their data";
+  confirmDialog("Delete older data now?", [`This deletes ${what} right away: ${p.size}.`,
+    "They're deleted for good, not moved to the Recycle Bin."], `Delete ${p.size}`, apply, "Keep them", true);
+}
+
+async function setWhenDone(box, s, on) {
+  const r = await call("set_data", "delete_video_when_done", on);
+  if (!r.ok) return;
+  renderData(box, r.settings);
+  if (!on) return toast("Videos stay after reporting");
+  if (!r.settings.done_videos) return toast("Videos go once their report is done");
+  const n = r.settings.done_videos;
+  confirmDialog(`Also delete ${n === 1 ? "the video" : `the ${n} videos`} you're already done with?`,
+    [`${plural(n, "video")} (${r.settings.done_bytes}) of reports you filed or chose not to report. ${n === 1 ? "It goes" : "They go"} to the Recycle Bin.`],
+    n === 1 ? "Delete it too" : "Delete them too", async () => {
+      const d = await call("delete_done_videos");
+      renderData(box, d.settings);
+      toast(`${plural(d.videos, "video")} moved to the Recycle Bin (${d.size})`, { label: "Open Recycle Bin", onclick: () => api().open("recycle") });
+    }, "Only from now on", true);
+}
+
+function changeFolder(box, s, how) {
+  const go = async () => {
+    const r = await call(how);
+    if (r.ok && r.settings) {
+      renderData(box, r.settings);
+      toast("Data folder changed");
+    } else if (r.message) dialog("Can't change the folder", [h("p", {}, r.message)]);
+  };
+  const has = s.usage_bytes.logs + s.usage_bytes.videos + s.usage_bytes.other > 0;
+  if (!has) return go();
+  confirmDialog(how === "default_folder" ? "Go back to the default folder?" : "Use another folder?",
+    ["New races are saved in the new folder from the next time Assetto Corsa starts.",
+      `What's in ${s.folder} now (${s.usage.total}) stays there and no longer shows in CrashReport. Uninstalling still finds it.`],
+    how === "default_folder" ? "Use the default" : "Choose a folder", go);
+}
+
+function uninstall() {
+  confirmDialog("Uninstall CrashReport?", ["This window closes and the uninstaller starts. It asks whether your race logs and videos should go too.",
+    "Close Assetto Corsa and OBS first."], "Uninstall", async () => {
+    const r = await call("uninstall");
+    if (!r.ok) dialog("Can't uninstall now", [h("p", {}, r.message)]);
+  }, "Cancel", true);
 }
 
 // --- start and refresh -----------------------------------------------------------------------------
@@ -545,18 +738,21 @@ async function onFocus() {
     const input = link && document.querySelector(`[data-report="${CSS.escape(S.uploadFor)}"] .link-field input`);
     if (input && !input.value.trim()) { input.saveFromClipboard(link); S.uploadFor = null; return; }
   }
-  if (Date.now() - S.lastRefresh > 15000 && !document.querySelector(".overlay")) refresh(false);
+  if (Date.now() - S.lastRefresh > 15000 && !topLayer()) refresh(false);
 }
 
 async function start() {
-  $("open-setup").addEventListener("click", () => openSetup(0));
+  $("open-settings").addEventListener("click", () => openSettings("setup"));
   $("open-videos").addEventListener("click", () => api().open("videos"));
   window.addEventListener("focus", onFocus);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !S.recording && !document.querySelector(".setup")) closeLayer();
+    const top = topLayer();
+    if (e.key === "Escape" && top && !top.querySelector(".setup, .recording")) closeLayer();
     if (e.key === "F5") { e.preventDefault(); refresh(true); }
   });
+  const cleaned = await call("cleanup");  // D35: past the keep times; before the list, so it is current
   await refresh(true);
+  if (cleaned.text) toast(cleaned.text, { label: "Settings", onclick: () => openSettings("data") });
   if (S.state.busy) showRecording({ races: 1 });
   else if (!S.state.setup_done) openSetup(0);
 }

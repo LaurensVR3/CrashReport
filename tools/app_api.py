@@ -1,7 +1,7 @@
 """The desktop window's bridge (D31): every call the page (tools/ui) makes, as methods pywebview exposes to
 JavaScript as window.pywebview.api.<name>(). Each returns plain JSON-safe data. The logic lives where it did
 for the tkinter window (D26 to D29): races.py (races, videos, recording), obs_control.py (OBS), checks.py
-(first-run setup). Events during recording go to the page through window.evaluate_js("ui.on(...)").
+(first-run setup), cleanup.py (the data folder's keep times, D35). Events during recording go to the page through window.evaluate_js("ui.on(...)").
 
 Names starting with _ are not exposed to the page (pywebview's rule).
 """
@@ -24,6 +24,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 import checks  # noqa: E402
+import cleanup  # noqa: E402
 import make_package  # noqa: E402
 import obs_control  # noqa: E402
 import paths  # noqa: E402
@@ -165,7 +166,9 @@ class Api:
         self._lfm_plus = races.lfm_plus(ini)
         self._max_reports = races.max_reports(ini)
         self._setup_done = checks.setup_done(ini)
-        self._replay_dir = races.documents() / "Assetto Corsa" / "replay" / "temp"
+        self._data = cleanup.data_settings(ini)
+        self._replay_root = races.documents() / "Assetto Corsa" / "replay"
+        self._replay_dir = self._replay_root / "temp"
 
     # Data sources; the demo (report_app.pyw --demo) replaces these three.
     def _list_races(self) -> list:
@@ -249,6 +252,7 @@ class Api:
                 "server": server, "race_when": local(race.started), "message": data.get("comment_draft", ""),
                 "description": description(race, data, drivers), "title": video.stem,
                 "youtube_url": data["video"].get("youtube_url", ""), "filed": bool(data.get("filed")),
+                "deleted": bool(data["video"].get("deleted")) and not video.is_file(),
                 "not_reported": data.get("not_reported", ""), "deadline": local(race.deadline), "left": left(race.deadline),
             })
         reporting = sum(1 for v in videos if not v.get("not_reported"))
@@ -289,7 +293,7 @@ class Api:
         data = self._report(report)
         set_done(data, filed=filed)
         races.save_report(data)
-        return {"ok": True}
+        return {"ok": True, "deleted": self._delete_when_done(data)}
 
     def set_not_reported(self, report: str, reason: str) -> dict:
         """The user's own choice not to report this video (issue #1; D33). The tool never decides fault."""
@@ -298,7 +302,17 @@ class Api:
         data = self._report(report)
         set_done(data, not_reported=reason)
         races.save_report(data)
-        return {"ok": True}
+        return {"ok": True, "deleted": self._delete_when_done(data)}
+
+    def _delete_when_done(self, data: dict) -> bool:
+        """[DATA] delete_video_when_done (D35): a card just marked done sends its video to the Recycle Bin."""
+        if not self._data["delete_video_when_done"] or not (data.get("filed") or data.get("not_reported")):
+            return False
+        video = Path(data["video"]["file"])
+        if not video.is_file() or not cleanup.recycle(video):
+            return False
+        cleanup.mark_deleted(Path(data["_path"]), "done")
+        return True
 
     # --- actions -----------------------------------------------------------------------------------
     def copy(self, text: str) -> bool:
@@ -315,6 +329,8 @@ class Api:
         elif what == "videos":
             self._out.mkdir(parents=True, exist_ok=True)
             os.startfile(self._out)
+        elif what == "recycle":
+            os.startfile("shell:RecycleBinFolder")
 
     def _video(self, path: str) -> Path:
         """A video this tool listed, never any path the page sends."""
@@ -445,6 +461,122 @@ class Api:
 
     def busy(self) -> bool:
         return self._busy
+
+    # --- data: keep times, folder (D35) ------------------------------------------------------------
+    def cleanup(self) -> dict:
+        """Once when the window opens: delete what is past the keep times. Not while recording (OBS writes
+        into the data folder, AC plays a replay)."""
+        if self._busy:
+            return {"bytes": 0, "videos": 0, "text": ""}
+        root = None if races.running("acs.exe") else self._replay_root
+        done = cleanup.prune(self._out, self._data["keep_logs_days"], self._data["keep_videos_days"], root)
+        return self._freed(done)
+
+    @staticmethod
+    def _freed(done: dict) -> dict:
+        text = ""
+        if done["bytes"]:
+            what = f"{done['videos']} old video{'s' if done['videos'] != 1 else ''}" if done["videos"] else "old race data"
+            text = f"Cleaned up {what}: {cleanup.human(done['bytes'])} freed"
+        return {**done, "text": text}
+
+    def settings(self) -> dict:
+        """The Settings window's Data tab."""
+        default = races.documents() / "CrashReport"
+        used = cleanup.usage(self._out)
+        done = cleanup.done_videos(self._out)
+        return {
+            "version": VERSION, "frozen": paths.FROZEN, "folder": str(self._out),
+            "is_default": self._out == default, "default_folder": str(default),
+            "keep_logs_days": self._data["keep_logs_days"], "keep_videos_days": self._data["keep_videos_days"],
+            "delete_video_when_done": self._data["delete_video_when_done"], "choices": list(cleanup.KEEP_CHOICES),
+            "usage": {k: cleanup.human(v) for k, v in used.items()} | {"total": cleanup.human(sum(used.values()))},
+            "usage_bytes": used,
+            "done_videos": len(done), "done_bytes": cleanup.human(sum(v.stat().st_size for _, v in done)),
+        }
+
+    def preview_keep(self, keep_logs_days: int, keep_videos_days: int) -> dict:
+        """What new keep times would delete right away, for the page to ask first."""
+        done = cleanup.prune(self._out, int(keep_logs_days), int(keep_videos_days), self._replay_root, dry_run=True)
+        return {**done, "size": cleanup.human(done["bytes"])}
+
+    def set_data(self, key: str, value) -> dict:
+        """Change one [DATA] value; new keep times apply at once."""
+        if key not in cleanup.DATA_KEYS:
+            return {"ok": False}
+        if key == "delete_video_when_done":
+            text = "true" if value else "false"
+        elif int(value) in cleanup.KEEP_CHOICES:
+            text = str(int(value))
+        else:
+            return {"ok": False}
+        obs_control.set_ini_value(races.SETTINGS, "DATA", key, text)
+        self._load_settings()
+        freed = self.cleanup() if key != "delete_video_when_done" else self._freed({"files": 0, "bytes": 0, "videos": 0})
+        return {"ok": True, "freed": freed["text"], "settings": self.settings()}
+
+    def delete_done_videos(self) -> dict:
+        """When the user turns delete_video_when_done on: the videos of cards already done, to the Recycle Bin."""
+        n, size = 0, 0
+        for report, video in cleanup.done_videos(self._out):
+            bytes_ = video.stat().st_size
+            if cleanup.recycle(video):
+                cleanup.mark_deleted(report, "done")
+                n, size = n + 1, size + bytes_
+        return {"videos": n, "size": cleanup.human(size), "settings": self.settings()}
+
+    def _can_move_folder(self) -> str:
+        if self._busy:
+            return "CrashReport is recording. Change the folder when it's done."
+        if races.running("acs.exe"):
+            return "Close Assetto Corsa first: the in-game app reads the folder when the game starts."
+        return ""
+
+    def choose_folder(self) -> dict:
+        """Pick a new data folder. The old one's data stays there (maintainer, 2026-12-15) and is remembered for
+        uninstall; new races go to the new one."""
+        why = self._can_move_folder()
+        if why:
+            return {"ok": False, "message": why}
+        import webview
+        picked = self._window.create_file_dialog(webview.FileDialog.FOLDER, directory=str(self._out))
+        if not picked:
+            return {"ok": False, "message": ""}
+        return self._set_folder(Path(picked[0] if isinstance(picked, (list, tuple)) else picked))
+
+    def default_folder(self) -> dict:
+        why = self._can_move_folder()
+        return {"ok": False, "message": why} if why else self._set_folder(None)
+
+    def _set_folder(self, folder: Path | None) -> dict:
+        new = folder or races.documents() / "CrashReport"
+        if new.resolve() == self._out.resolve():
+            return {"ok": True, "message": "", "settings": self.settings()}
+        try:
+            new.mkdir(parents=True, exist_ok=True)
+            probe = new / ".crashreport-write-test"
+            probe.write_text("", encoding="utf-8")
+            probe.unlink()
+        except OSError:
+            return {"ok": False, "message": f"CrashReport can't write to {new}. Pick another folder."}
+        old = [p for p in self._data["old_output_dirs"] if p.resolve() != new.resolve()]
+        if (self._out / "logs").is_dir() and all(p.resolve() != self._out.resolve() for p in old):
+            old.append(self._out)
+        obs_control.set_ini_value(races.SETTINGS, "DATA", "old_output_dirs", "|".join(str(p) for p in old))
+        obs_control.set_ini_value(races.SETTINGS, "OUTPUT", "output_dir", str(folder) if folder else "")
+        self._load_settings()
+        return {"ok": True, "message": "", "settings": self.settings()}
+
+    def uninstall(self) -> dict:
+        """Settings > Uninstall (CrashReport.exe only): the same uninstall as Windows' Installed apps runs. This
+        window closes first, so the program's folder can go."""
+        if not paths.FROZEN:
+            return {"ok": False, "message": "Only CrashReport.exe uninstalls itself. This copy runs from the repo."}
+        if self._busy:
+            return {"ok": False, "message": "CrashReport is recording. Uninstall when it's done."}
+        subprocess.Popen([sys.executable, "--uninstall"], cwd=os.environ.get("TEMP") or None)
+        threading.Timer(0.3, self._window.destroy).start()
+        return {"ok": True}
 
     # --- setup wizard ------------------------------------------------------------------------------
     def setup_checks(self) -> list[dict]:

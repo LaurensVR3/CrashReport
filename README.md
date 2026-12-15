@@ -44,7 +44,7 @@ Known limits: tracks without a layout are not supported yet, and only races (not
    ![Setup: what your PC needs, with buttons to fix it](docs/images/setup.png)
 5. Race on LFM. Then open CrashReport from the desktop icon.
 
-To update, download the new `CrashReport.exe` and double-click it; your settings stay. To remove it: Windows Settings > Apps > Installed apps > CrashReport > Uninstall (your race logs and videos in `Documents\CrashReport` stay).
+To update, download the new `CrashReport.exe` and double-click it; your settings stay. To remove it: Settings > Data > Uninstall in CrashReport, or Windows Settings > Apps > Installed apps > CrashReport > Uninstall. It removes everything CrashReport made (also its OBS profile, and it puts OBS's websocket settings back) and asks whether your race logs and videos should go too.
 
 ## Before you use it
 
@@ -52,7 +52,7 @@ To update, download the new `CrashReport.exe` and double-click it; your settings
 - **The report is yours.** Always watch each video yourself and make sure it meets [LFM's reporting guideline for Assetto Corsa](https://drive.google.com/file/d/18DJYjeTdA-m0nyrs-yTVDbp9QD4xNTue/view) before you submit a report. LFM's rules and form can change; the tool can be out of date. It does not judge incidents, pick the driver to report, or fill in turn, category or reason.
 - **What it changes on your PC while recording.** To play the replay with the right view it starts Assetto Corsa offline (replay only, never online) and temporarily changes AC's video, gameplay and app layout settings (window size, names over cars, the report app desktop). It keeps a `*.crashreport-backup` copy next to each file while it records and puts your settings back afterwards. In OBS it switches to its own "CrashReport" profile and scene collection and switches back to yours afterwards. If OBS's websocket server is off, it turns it on with a password before starting OBS. If a recording is interrupted (power cut, crash), a `*.crashreport-backup` file left in `Documents\Assetto Corsa\cfg` holds your settings: copy it over the file with the same name.
 - **Don't use the PC while it records.** It drives the replay camera and records the AC window.
-- **Your data stays on your PC.** Race logs and videos are saved on your PC (by default in `Documents\CrashReport`). They contain other drivers' names; nothing is uploaded unless you upload a video yourself. The in-game app only reads the race (no inputs, no game memory access). The only network connection CrashReport makes is to OBS on your own PC (localhost).
+- **Your data stays on your PC.** Race logs and videos are saved on your PC (by default in `Documents\CrashReport`; change it in Settings > Data). CrashReport keeps videos 2 weeks and race logs 1 week, then deletes them to save space, never while you can still report the race; change that in Settings > Data. They contain other drivers' names; nothing is uploaded unless you upload a video yourself. The in-game app only reads the race (no inputs, no game memory access). The only network connection CrashReport makes is to OBS on your own PC (localhost).
 
 ## Feedback welcome
 

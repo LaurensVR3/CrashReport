@@ -53,7 +53,7 @@ After one or more LFM races on the rig: run `git pull` (or this branch) and once
 **Paste back:** what was unclear or slow, anything you had to type or look up that the tool could have given you, whether lap (A19) and server (A21) matched LFM, whether the names match LFM's dropdown, and a screenshot of a card.
 
 ## MT8: Setup wizard
-On a PC where something is missing (the rig, after turning replay autosave off in Content Manager; or a fresh PC): open CrashReport. The first time it shows the setup wizard (afterwards: the Setup button).
+On a PC where something is missing (the rig, after turning replay autosave off in Content Manager; or a fresh PC): open CrashReport. The first time it shows the setup wizard (afterwards: Settings > Setup).
 1. Step 2 "Check your PC": every row matches the PC. Press "Fix it" on Replay autosave with AC closed: the row turns green, and `Documents\Assetto Corsa\cfg\replay.ini.crashreport-setup-backup` holds the old file. Open Content Manager > Settings > Assetto Corsa > Miscellaneous: autosave is on and the size shows 2000 MB (A22).
 2. Step 3: pick LFM or LFM+; `app\CrashReport\settings.ini` gets `lfm_plus` and `max_reports` to match, and the races' "h left" changes accordingly.
 3. Finish: reopening the tool no longer shows the wizard.
@@ -64,8 +64,19 @@ On the rig, with AC closed. The rig's AC app folder is a symlink to the repo, wh
 1. Download `CrashReport.exe` from the GitHub release (or the workflow artifact) and double-click it in Downloads. SmartScreen: More info > Run anyway. The window opens with the setup wizard. There is a CrashReport icon on the desktop and in the Start menu, and CrashReport is in Settings > Apps > Installed apps. `<AC>\apps\lua\CrashReport` holds the app with a `settings.ini`.
 2. Finish the wizard (LFM or LFM+), then race offline or online once: a race log appears and the race shows in the window.
 3. Update: run the same or a newer `CrashReport.exe` from Downloads again. It opens normally, and `settings.ini` still has your choices.
-4. Uninstall from Installed apps: it asks first, then says it is removed. The icons, the Installed apps entry, `%LOCALAPPDATA%\Programs\CrashReport` and the in-game app are gone; `Documents\CrashReport` is still there.
-**Paste back:** what SmartScreen and your antivirus showed (A25), anything unclear, and a screenshot of the first window.
+4. Uninstall (D36), with AC and OBS closed, from Settings > Data > Uninstall... (or Installed apps). It asks first, then whether to delete your race logs and videos (with their size): answer No. Afterwards these are gone: the icons, the Installed apps entry, `%LOCALAPPDATA%\Programs\CrashReport`, `%LOCALAPPDATA%\CrashReport`, the in-game app, `%APPDATA%\obs-studio\basic\profiles\CrashReport`, `%APPDATA%\obs-studio\basic\scenes\CrashReport.json`, `%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json.crashreport-backup` (config.json is back as it was before CrashReport), `Documents\Assetto Corsa\cfg\*.crashreport*`, and the `AC_*.acreplay` copies straight in `Documents\Assetto Corsa\replay` (not in `temp`). `Documents\CrashReport` is still there. No `crashreport-uninstall.log` in `%TEMP%`. OBS starts with your own profile and scenes (A28).
+5. Install again, record once, uninstall and answer Yes: `Documents\CrashReport` is gone too.
+**Paste back:** what SmartScreen and your antivirus showed (A25), anything unclear, a screenshot of the first window, and `dir` of the folders in step 4 after uninstalling.
 
 ## MT6: Rules acceptance
 Compare the first real package against LFM's example report video. List any rule from `docs/LFM_RULES.md` that is not met.
+
+## MT10: Settings and keeping data (D35)
+On the rig with real races in `Documents\CrashReport`. Open CrashReport: if anything was past the keep times, a message says what was cleaned up.
+1. Settings (top right) opens on Setup: the same checks and LFM account as the wizard. "Show the welcome guide again" opens the wizard.
+2. Data: the space used matches Explorer's size of `Documents\CrashReport` (roughly), and the folder is right. Open shows it.
+3. Set Videos to 1 week: if older videos exist it first says how many and how much, and "Keep them" changes nothing. Confirm: the videos are gone, their cards say "Video deleted", races still within their report window kept theirs.
+4. Turn on "Delete a video once its report is done": it offers to delete the videos of cards already done; choose "Delete them too" and find them in the Recycle Bin. Mark another card Filed: the message offers Open Recycle Bin, and the card says "Filed · video deleted".
+5. Change... the folder to another drive, with AC closed: it warns first that the old races stay. Race once: the new log is in the new folder. Use default goes back (the old races show again).
+6. Record a race ("Make report videos"): afterwards `Documents\Assetto Corsa\replay` holds no new `AC_*.acreplay` copy (only `temp` has it).
+**Paste back:** screenshots of the Data tab before and after step 3, anything that surprised you or was unclear, and `dir "Documents\Assetto Corsa\replay"` after step 6.

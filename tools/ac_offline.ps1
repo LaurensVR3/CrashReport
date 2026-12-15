@@ -20,7 +20,7 @@
 # desktop (DESK_3) with the apps LFM requires, enlarged: Realtime (standings), Essentials (HUD), Pedals.
 # The director switches to it (settings.ini [DIRECTOR] desktop = 3).
 # replay's -Track, -Layout and -Car. The file is copied into Documents\Assetto Corsa\replay if it is
-# not there yet (the original stays). With -Incidents, the file is put where the app's director looks for it
+# not there yet (the original stays; the copy is deleted again at the end, D35). With -Incidents, the file is put where the app's director looks for it
 # (<output_dir>\director\incidents.json, removed afterwards) and the director plays every incident in it.
 #   powershell -ExecutionPolicy Bypass -File tools\ac_offline.ps1 -Replay <path> -Incidents <incidents.json> -Track vhe_interlagos -Layout acf_gp_lfm -Seconds 600 -ShotEvery 10
 #
@@ -54,6 +54,7 @@ $skins = @(Get-ChildItem "$AcDir\content\cars\$Car\skins" -Directory | Select-Ob
 if ($skins.Count -eq 0) { throw "Car or skins not found: $Car" }
 
 $replayName = ''
+$copiedReplay = ''  # the copy this run made in AC's replay folder, deleted again at the end (D35)
 if ($Replay) {
   if ($DriveAt -gt 0) { throw 'No drive click in replay mode.' }
   if (-not (Test-Path $Replay)) { throw "Replay not found: $Replay" }
@@ -66,7 +67,7 @@ if ($Replay) {
   $replayDir = Join-Path $docs 'replay'
   $replayName = Split-Path $Replay -Leaf   # TODO(verify): race.ini [REPLAY] FILENAME as a bare name in the replay folder
   $dest = Join-Path $replayDir $replayName
-  if (-not (Test-Path $dest) -or (Get-Item $dest).Length -ne (Get-Item $Replay).Length) { Copy-Item $Replay $dest }
+  if (-not (Test-Path $dest) -or (Get-Item $dest).Length -ne (Get-Item $Replay).Length) { Copy-Item $Replay $dest; $copiedReplay = $dest }
 }
 
 $out = Join-Path $OutRoot (Get-Date -Format 'yyyyMMdd_HHmmss')
@@ -361,6 +362,7 @@ try {
   foreach ($f in $viewFiles) {
     if (Test-Path "$f.crashreport-backup") { Copy-Item "$f.crashreport-backup" $f -Force; Remove-Item "$f.crashreport-backup" }
   }
+  if ($copiedReplay -and (Test-Path $copiedReplay)) { Remove-Item $copiedReplay -ErrorAction SilentlyContinue }  # up to 2 GB
 }
 
 foreach ($f in 'custom_shaders_patch.log', 'log.txt') {

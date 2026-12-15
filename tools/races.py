@@ -130,7 +130,8 @@ def list_races(out: Path, replay_dir: Path, lfm_plus: bool = False, now: datetim
 
 
 def videos_of(out: Path, race: Race) -> list[dict]:
-    """Report data (make_package.py) of the videos made for this race whose file still exists."""
+    """Report data (make_package.py) of the videos made for this race whose file still exists, or that
+    CrashReport deleted itself (video.deleted, D35: the card stays, without the video)."""
     found = []
     for path in sorted((out / "director" / "reports").glob("*.json")):
         try:
@@ -138,7 +139,8 @@ def videos_of(out: Path, race: Race) -> list[dict]:
         except (OSError, ValueError):
             continue
         same = data.get("race", {}).get("session_start_iso") == race.header["started_iso"]
-        if same and data.get("video", {}).get("file") and Path(data["video"]["file"]).is_file():
+        video = data.get("video", {})
+        if same and video.get("file") and (Path(video["file"]).is_file() or video.get("deleted")):
             data["_path"] = str(path)  # for save_report
             found.append(data)
     return sorted(found, key=lambda d: d["incident"]["id"])

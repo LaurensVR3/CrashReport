@@ -8,7 +8,7 @@ An Assetto Corsa 1 app (Custom Shaders Patch, Lua) that builds LFM incident repo
 
 ## Hard rules
 - Never submit the LFM report form. Never decide fault; report text stays factual.
-- The in-game logger is read-only: no inputs, no game memory access. The only network use allowed is obs-websocket on localhost, and only if spike S3 shows it is possible.
+- The in-game logger is read-only: no inputs, no game memory access. The only network use allowed is obs-websocket on localhost (S3), and the desktop tool's update check and download from GitHub (D40, `tools/update.py`; maintainer 2026-12-15).
 - The project is MIT. Before adding any dependency, check its license and record it in `docs/DEPENDENCIES.md`. Do not copy or link GPL code. Do not copy code from LFM Auto Report or Virtual Steward (licenses unknown); use them only as behavioural reference.
 - Never invent CSP Lua API calls. Check every call against `docs/ref/lua-sdk/` (the definitions shipped with CSP). Anything unverified gets a `TODO(verify)` comment.
 - You may run Assetto Corsa only offline, on the PC you run on, and only through `tools/ac_offline.ps1` (D15). Never join a server or start AC another way: the race.ini CM leaves behind can point at an LFM server. Claim only what the run's evidence shows (screenshots, CSP log, race logs). For online races, driving, and anything the maintainer must judge, give a check from `docs/MANUAL_TESTS.md` and wait for the pasted result. Screenshots and the drive click need the screen unlocked; if a shot shows the lock screen, say so.

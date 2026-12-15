@@ -1,5 +1,6 @@
 // CrashReport desktop window (D31). Talks to Python only through window.pywebview.api (tools/app_api.py);
-// Python talks back through ui.on(event) while it records. No network, no frameworks.
+// Python talks back through ui.on(event) while it records. The page never uses the network (the update
+// check is Python's, D40); no frameworks.
 "use strict";
 
 const api = () => window.pywebview.api;
@@ -35,6 +36,7 @@ const ICONS = {
   flag: '<path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   film: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" stroke="currentColor" stroke-width="1.6"/>',
   gear: '<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  arrowup: '<path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   wrench: '<path d="M14.5 4.2a4.8 4.8 0 00-5.9 6.3L3.8 15.3a1.9 1.9 0 002.7 2.7l4.8-4.8a4.8 4.8 0 006.3-5.9l-2.9 2.9-2.5-.7-.7-2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
   disk: '<ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" fill="none" stroke="currentColor" stroke-width="1.8"/>',
   folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
@@ -432,7 +434,9 @@ function showRecording(r) {
 
 const ui = {
   on(ev) {
-    if (ev.type === "progress" && S.recording) {
+    if (ev.type === "update_progress" && S.updating) {
+      S.updating.textContent = ev.total ? `Downloading ${Math.round(100 * ev.done / ev.total)}%` : "Downloading";
+    } else if (ev.type === "progress" && S.recording) {
       const R = S.recording;
       if (ev.done !== null && ev.total) {
         const f = Math.min(1, ev.done / ev.total);
@@ -601,6 +605,8 @@ function setupTab() {
     h("h3", { class: "section" }, "Your LFM account"),
     h("p", { class: "lead" }, "LFM+ members get 72 hours and 3 reports per race. CrashReport counts down the right deadline."),
     accountChoices(),
+    h("h3", { class: "section" }, "Updates"),
+    updatesPanel(),
     h("h3", { class: "section" }, "If something went wrong"),
     h("section", { class: "panel restore" },
       h("div", {}, h("strong", {}, "Restore my Assetto Corsa settings"),
@@ -610,6 +616,68 @@ function setupTab() {
       h("button", { class: "btn", onclick: restoreLayout }, "Restore")),
     h("div", { class: "settings-foot" }, h("button", { class: "btn quiet small", onclick: () => openSetup(0) }, "Show the welcome guide again")),
   ];
+}
+
+// --- Updates (D40): Python asks GitHub; the page only shows the answer ------------------------------------
+function updatesPanel() {
+  const box = h("section", { class: "panel" }, h("p", { class: "lead" }, "Checking..."));
+  call("update_check", false).then((u) => renderUpdates(box, u));
+  return box;
+}
+
+function renderUpdates(box, u) {
+  const on = u.enabled;
+  const flip = async () => renderUpdates(box, await call("set_update_check", !on));
+  const now = async (e) => {
+    e.target.disabled = true;
+    e.target.textContent = "Checking...";
+    const r = await call("update_check", true);
+    renderUpdates(box, r);
+    showUpdateButton(r);
+    if (!r.ok) dialog("Couldn't check for updates", [h("p", {}, r.message)]);
+    else if (!r.available) toast(`CrashReport ${r.current} is the newest version`);
+  };
+  if (!u.frozen) return box.replaceChildren(h("p", { class: "lead" }, `CrashReport ${u.current}, running from the repo: update it with git pull.`));
+  box.replaceChildren(
+    h("div", { class: "update-row" },
+      h("div", {}, h("strong", {}, u.available ? `CrashReport ${u.available} is available` : `CrashReport ${u.current}`),
+        h("span", {}, u.available ? `You have ${u.current}. Updating keeps your races, videos and settings.`
+          : (u.checked ? `Up to date. Last checked ${u.checked}.` : "Not checked yet."))),
+      u.available ? h("button", { class: "btn go", onclick: () => askUpdate(u) }, "Update")
+        : h("button", { class: "btn", onclick: now }, "Check now")),
+    h("div", { class: `toggle${on ? " on" : ""}`, role: "switch", tabindex: "0", "aria-checked": String(on), onclick: flip,
+      onkeydown: (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } } },
+    h("div", {}, h("strong", {}, "Check for updates once a day"),
+      h("span", {}, "CrashReport asks GitHub, where it's published, whether there's a newer version. It sends nothing about you or your races.")),
+    h("div", { class: "switch" })));
+}
+
+function showUpdateButton(u) {
+  const b = $("update");
+  b.classList.toggle("hidden", !u.available);
+  b.replaceChildren(icon("arrowup"), `Update to ${u.available}`);
+  b.onclick = () => askUpdate(u);
+}
+
+function askUpdate(u) {
+  confirmDialog(`Update to CrashReport ${u.available}?`,
+    [`CrashReport downloads the new version from GitHub (about 12 MB), closes, and opens again updated. Your races, videos and settings stay.`,
+      h("p", {}, h("a", { href: "#", onclick: (e) => { e.preventDefault(); api().open("releases"); } }, "What's new"))],
+    "Update now", doUpdate);
+}
+
+async function doUpdate() {
+  S.updating = h("p", { class: "lead" }, "Downloading");
+  dialog("Updating CrashReport", [S.updating, h("p", {}, "CrashReport closes and opens again by itself.")]);
+  const r = await call("update_install");
+  if (r.ok) return;
+  S.updating = null;
+  closeLayer();
+  dialog("Couldn't update", [h("p", {}, r.message)]);
+}
+
+async function autoUpdateCheck() {
+  showUpdateButton(await call("update_check", false));
 }
 
 // Put back what a replay run that stopped halfway left changed (D39).
@@ -783,6 +851,7 @@ async function start() {
   if (S.state.busy) showRecording({ races: 1 });
   else if (!S.state.setup_done) openSetup(0);
   else offerRestore();
+  autoUpdateCheck();
 }
 
 if (window.pywebview && window.pywebview.api) start();

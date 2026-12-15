@@ -30,7 +30,10 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - 2026-12-15 on the rig: `app/CrashReport/` (CrashReport.lua, manifest.ini, settings.example.ini) and settings.ini were found reverted to the Dec 11 version (commit 66a8220, no director) around 09:26, when MyHud was installed; cause unknown (asked the maintainer). Restored from git; settings.ini got `[DATA]` and `[DIRECTOR] desktop = 3` back. Its `output_dir` is `C:\Development\CrashReport` (today's Bikernieki races are there), not empty as before.
 - D37: replay matching fixed for restarted races; the director stops at once if OBS is already recording or streaming.
 - D39: Settings > Setup > Restore my Assetto Corsa settings (and an offer at start when a run left things changed).
-- Proposed, waiting for the maintainer: in-tool updates (needs the no-network rule changed; options in the 2026-12-15 chat) and a private portable OBS copy for CrashReport so the user can stream or record meanwhile (would be a spike).
+- D40: in-tool update check from GitHub (built, unit tested, real GitHub answer read; the download and self-replace are untested until a v0.0.4 exists). CSP taskbar hidden during runs (D38).
+- S8 PASSED: a second OBS from junctions to the user's OBS install (`--portable --multi`) records next to the user's OBS. Not built into the tool yet (would be D41); waiting for the maintainer's tests first.
+- Maintainer reported "Pedals are missing" (2026-12-15): the Pedals app is in every OBS frame of the 11:55 and 12:25 runs and AC reports it visible; asked where they saw it missing.
+- Maintainer asked to slow down: test before more features.
 - D38: replay runs switch off every Python app and load Lua apps only from `apps\lua-crashreport-run` (a junction to CrashReport), so MyHud and other overlays are gone from videos; files restored after. Verified on the rig by an offline run (CSP log, AC log); MT11 for the videos themselves.
 
 ## Next

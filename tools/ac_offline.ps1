@@ -306,7 +306,7 @@ $reportApps = [ordered]@{
 # --- run ------------------------------------------------------------------------
 $directorIncidents = Join-Path $AppOutput 'director\incidents.json'  # where director.lua looks
 $viewFiles = @()
-if ($replayName) { $viewFiles = @('video.ini', 'gameplay.ini', 'acos.ini', 'python.ini', 'extension\general.ini' | ForEach-Object { Join-Path $docs "cfg\$_" }) }
+if ($replayName) { $viewFiles = @('video.ini', 'gameplay.ini', 'acos.ini', 'python.ini', 'extension\general.ini', 'extension\gui.ini' | ForEach-Object { Join-Path $docs "cfg\$_" }) }
 # D38: CSP's Lua apps folder for the run, relative to <AC>\apps (CSP's default is 'lua'), with one link: CrashReport.
 $onlyAppsName = 'lua-crashreport-run'
 $onlyApps = Join-Path $AcDir "apps\$onlyAppsName"
@@ -333,6 +333,9 @@ try {
     }
     if (-not (Test-Path $viewFiles[4])) { [IO.File]::WriteAllText($viewFiles[4], '') }
     Set-IniValue $viewFiles[4] 'DEV' 'LUA_APPS_DIR' $onlyAppsName
+    # CSP's apps taskbar shows when the mouse moves over AC (seen in a video 2026-12-15): hidden for the run.
+    if (-not (Test-Path $viewFiles[5])) { [IO.File]::WriteAllText($viewFiles[5], '') }
+    Set-IniValue $viewFiles[5] 'HIDE' 'HIDE_TASKBAR' '1'
     foreach ($app in $reportApps.Keys) {
       $x, $y, $scale = $reportApps[$app]
       Set-IniValue $viewFiles[2] "DESK_3_FORM_$app" 'POSX' "$x"

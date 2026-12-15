@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import winreg
 from pathlib import Path
 
@@ -76,13 +77,19 @@ def install_self(exe: Path | None = None, target_dir: Path = paths.INSTALL_DIR) 
     exe = (exe or Path(sys.executable)).resolve()
     target = target_dir / EXE_NAME
     if exe == target.resolve():
+        shutil.rmtree(paths.LOCAL / "CrashReport" / "update", ignore_errors=True)  # an in-tool update's download
         return True
     target_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        shutil.copyfile(exe, target)
-    except PermissionError:
-        message("CrashReport is open. Close its window, then start this download again to update it.")
-        return False
+    # An in-tool update (D40) starts this exe while the old window is still closing: wait for it to let go.
+    for attempt in range(20):
+        try:
+            shutil.copyfile(exe, target)
+            break
+        except PermissionError:
+            if attempt == 19:
+                message("CrashReport is open. Close its window, then start this download again to update it.")
+                return False
+            time.sleep(0.5)
     if paths.LICENSES.is_file():
         shutil.copyfile(paths.LICENSES, target_dir / paths.LICENSES.name)
     for lnk in shortcuts():

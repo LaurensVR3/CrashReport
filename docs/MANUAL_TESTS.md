@@ -96,3 +96,10 @@ On the rig, with MyHud (or any other overlay app) and Python apps such as SimHub
 3. Open CrashReport: it offers "Put your Assetto Corsa settings back?". Choose Restore my settings.
 4. Start AC: your own layout and apps are back. In Settings > Setup, Restore now says there was nothing to restore.
 **Paste back:** what you saw at step 2 and 3, and whether OBS was left on the CrashReport profile.
+
+## MT13: Stream or record in your own OBS while CrashReport records (S8, D40)
+1. In your own OBS, start a recording (or a stream) that captures Assetto Corsa or your desktop.
+2. CrashReport: Make report videos for a race with an incident.
+3. Your OBS keeps recording the whole time; its profile and scenes stay yours. CrashReport's video is complete and smooth.
+4. Stop your recording and play it: no gaps or stutter while CrashReport worked.
+**Paste back:** whether both videos are fine, and any stutter or dropped frames OBS reported (Stats dock).

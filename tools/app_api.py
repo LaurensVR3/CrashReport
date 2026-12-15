@@ -30,13 +30,14 @@ import make_package  # noqa: E402
 import obs_control  # noqa: E402
 import paths  # noqa: E402
 import races  # noqa: E402
+import update  # noqa: E402
 from version import VERSION  # noqa: E402
 
 YOUTUBE_UPLOAD = "https://www.youtube.com/upload"
 LFM_MY_RACES = "https://lowfuelmotorsport.com/myaccount/myraces"  # where reports are filed (maintainer)
 LFM_AC_GUIDELINE = "https://drive.google.com/file/d/18DJYjeTdA-m0nyrs-yTVDbp9QD4xNTue/view"  # LFM guideline, AC
 OPEN_URLS = {"youtube": YOUTUBE_UPLOAD, "lfm": LFM_MY_RACES, "guideline": LFM_AC_GUIDELINE,
-             "obs": checks.OBS_DOWNLOAD, "cm": checks.CONTENT_MANAGER, "steam": "steam://open/main"}
+             "releases": "https://github.com/LaurensVR3/CrashReport/releases/latest", "obs": checks.OBS_DOWNLOAD, "cm": checks.CONTENT_MANAGER, "steam": "steam://open/main"}
 SECONDS_PER_INCIDENT, SECONDS_PER_RACE = 110, 60
 URGENT_HOURS = 12
 NOT_REPORTED = ("", "my fault", "racing incident")  # "" undoes it
@@ -567,6 +568,53 @@ class Api:
         obs_control.set_ini_value(races.SETTINGS, "OUTPUT", "output_dir", str(folder) if folder else "")
         self._load_settings()
         return {"ok": True, "message": "", "settings": self.settings()}
+
+    # --- updates (D40) -----------------------------------------------------------------------------
+    def update_check(self, force: bool = False) -> dict:
+        """Whether a newer CrashReport is released. Asks GitHub at most once a day (when the switch is on), or
+        now with force (Check now). Only CrashReport.exe updates itself; from the repo, git does."""
+        ini = races.read_settings(races.SETTINGS)
+        enabled = ini.getboolean("UPDATE", "check", fallback=True)
+        last = ini.getfloat("UPDATE", "last_check", fallback=0.0)
+        available = ini.get("UPDATE", "available", fallback="").strip()
+        answer = {"ok": True, "current": VERSION, "enabled": enabled, "frozen": paths.FROZEN, "message": ""}
+        if paths.FROZEN and (force or (enabled and time.time() - last > update.DAY_S)):
+            try:
+                info = update.fetch_latest()
+                available = info["version"] if info and update.is_newer(info["version"]) else ""
+                obs_control.set_ini_value(races.SETTINGS, "UPDATE", "last_check", str(int(time.time())))
+                obs_control.set_ini_value(races.SETTINGS, "UPDATE", "available", available)
+            except Exception as exc:  # offline, GitHub down, rate limited: try again another day
+                if force:
+                    answer.update(ok=False, message=f"Couldn't reach GitHub ({exc.__class__.__name__}). Check your "
+                                                    "internet connection and try again.")
+        answer["available"] = available if update.is_newer(available) else ""
+        last = races.read_settings(races.SETTINGS).getfloat("UPDATE", "last_check", fallback=0.0)
+        answer["checked"] = time.strftime("%a %d %b %H:%M", time.localtime(last)) if last else ""
+        return answer
+
+    def set_update_check(self, on: bool) -> dict:
+        obs_control.set_ini_value(races.SETTINGS, "UPDATE", "check", "true" if on else "false")
+        return self.update_check()
+
+    def update_install(self) -> dict:
+        """Download the new exe, start it and close this window; the new exe waits for this one to close,
+        installs itself over it and opens (install.install_self)."""
+        if not paths.FROZEN:
+            return {"ok": False, "message": "This copy runs from the repo: update it with git pull."}
+        if self._busy:
+            return {"ok": False, "message": "CrashReport is making videos. Update when it's done."}
+        try:
+            info = update.fetch_latest()
+            if not info or not update.is_newer(info["version"]):
+                return {"ok": False, "message": "You already have the newest CrashReport."}
+            exe = update.download(info, lambda done, total: self._emit(
+                {"type": "update_progress", "done": done, "total": total}))
+        except Exception as exc:
+            return {"ok": False, "message": f"The update didn't download: {exc}"}
+        subprocess.Popen([str(exe)], cwd=str(exe.parent))
+        threading.Timer(0.3, self._window.destroy).start()
+        return {"ok": True}
 
     def restore_status(self) -> dict:
         """What a replay run that stopped halfway left changed (ac_offline.ps1 normally puts it back itself):

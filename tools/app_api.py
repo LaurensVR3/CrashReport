@@ -77,6 +77,14 @@ def track_name(race: races.Race) -> str:
     return race.header.get("track_name") or race.header["track_id"]
 
 
+def nav_name(race: races.Race) -> str:
+    """The race in the left list: an LFM race shows its race id instead of the layout's name, which online is
+    often just "Online" ("Circuit Zolder - Online" -> "Circuit Zolder - 346090"; maintainer 2026-12-18)."""
+    name = track_name(race)
+    rid = make_package.race_id(race.header.get("server_name", ""))
+    return f"{name.rsplit(' - ', 1)[0]} - {rid}" if rid else name
+
+
 def description(race: races.Race, data: dict, drivers: list[str]) -> str:
     inc = data["incident"]
     server = data["race"].get("server_id") or race.server
@@ -210,7 +218,7 @@ class Api:
                                "window closed": ("Closed", "quiet")}.get(r.state, (r.state, "quiet"))
             closed = hours_left(r.deadline) <= 0
             rows.append({
-                "id": str(r.log), "track": track_name(r), "when": local(r.started), "server": r.server,
+                "id": str(r.log), "track": track_name(r), "nav": nav_name(r), "when": local(r.started), "server": r.server,
                 "state": r.state, "badge": badge, "tone": tone, "videos": len(videos), "filed": filed,
                 "deadline": local(r.deadline), "left": left(r.deadline),
                 "urgent": tone not in ("done", "quiet") and not closed and hours_left(r.deadline) < URGENT_HOURS,
@@ -398,8 +406,10 @@ class Api:
         return {"ok": True, "races": len(todo), "steps": total_steps}
 
     def _work(self, todo: list, total_steps: int, total_seconds: float):
-        """Background thread: OBS, then one AC launch per race (as in D26/D27, unchanged)."""
-        started_obs, results, errors = None, [], []
+        """Background thread: per race, CrashReport's own OBS (D41), one AC launch, OBS closed again. A fresh OBS
+        per race: a race the user stopped halfway leaves its OBS recording, which made the next race fail
+        ("OBS is already recording", 2026-12-17)."""
+        results, errors = [], []
         started_at = time.time()
 
         def progress(done, text):
@@ -413,9 +423,6 @@ class Api:
             self._emit(event)
 
         try:
-            # D41: always CrashReport's own OBS; the user's OBS may be open, streaming or recording.
-            progress(0, "Starting OBS")
-            started_obs = obs_control.start(races.SETTINGS)
             ac_dir = races.find_ac_dir()
             base = 0
             for n, race in enumerate(todo, start=1):
@@ -425,23 +432,31 @@ class Api:
 
                 def report(done, text, base=base, prefix=prefix):
                     progress(base + done, prefix + text[:1].upper() + text[1:])
+                obs = None
                 try:
+                    # D41: always CrashReport's own OBS; the user's OBS may be open, streaming or recording.
+                    report(0, "starting OBS")
+                    obs = self._start_obs()
                     results += self._record(race, ac_dir, report)
                 except Exception as exc:  # one race failing must not stop the others
                     errors.append(f"{track_name(race)}, {local(race.started)}: {exc}")
+                finally:
+                    if obs is not None:
+                        self._emit({"type": "progress", "done": None, "total": total_steps, "text": prefix + "Closing OBS"})
+                        if not obs_control.stop(obs):
+                            errors.append("CrashReport's OBS did not close by itself; close it when you like.")
                 base += race.steps
         except Exception as exc:
             errors.append(str(exc))
             traceback.print_exc()
         finally:
-            if started_obs is not None:
-                self._emit({"type": "progress", "done": None, "total": total_steps, "text": "Closing OBS"})
-                if not obs_control.stop(started_obs):
-                    errors.append("OBS did not close by itself; close it when you like.")
             self._busy = False
             bad = [f"{Path(v).name}: {', '.join(p)}" for v, p, _ in results if p]
             self._emit({"type": "done", "videos": len(results), "errors": errors + bad})
             self._bring_to_front()
+
+    def _start_obs(self):
+        return obs_control.start(races.SETTINGS)
 
     def _record(self, race, ac_dir, report) -> list:
         return races.record_race(race, self._out, ac_dir, self._lfm_plus, report)

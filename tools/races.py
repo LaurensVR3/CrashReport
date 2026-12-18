@@ -282,7 +282,9 @@ def record_race(race: Race, out: Path, ac_dir: Path, lfm_plus: bool, on_progress
     rows = read_log_lines(run) if run else []
     aborted = next((r.get("error") for r in rows if r.get("type") == "aborted"), None)
     if aborted:
-        raise RuntimeError(f"{aborted}, so CrashReport could not record. Stop it in OBS, then press the button again.")
+        # Only CrashReport's own OBS is used (D41), started fresh for this race: this should not happen any more.
+        raise RuntimeError(f"CrashReport's OBS answered \"{aborted}\", so this race wasn't recorded. Press the "
+                           "button again.")
     if not any(r.get("type") == "done" for r in rows):
         raise RuntimeError(f"The replay run did not finish. See the newest folder in {out / 'runs'}.")
     results = make_package.build(race.incidents_file, run, out, lfm_plus)

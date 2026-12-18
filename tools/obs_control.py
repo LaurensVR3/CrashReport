@@ -40,27 +40,28 @@ def obs_exe() -> Path | None:
     return None
 
 
-def set_ini_value(path: Path, section: str, key: str, value: str) -> None:
-    """Set key = value in [section] of an ini file, keeping every other line and comment."""
-    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+def set_ini_value(path: Path, section: str, key: str, value: str, sep: str = " = ") -> None:
+    """Set key = value in [section] of an ini file, keeping every other line and comment. OBS's own ini files
+    need sep="=": OBS does not see a key written with spaces around the = (2026-12-18)."""
+    lines = path.read_text(encoding="utf-8-sig").splitlines() if path.is_file() else []  # OBS writes a BOM
     out, in_section, done = [], False, False
     for line in lines:
         stripped = line.strip()
         if stripped.startswith("["):
             if in_section and not done:
-                out.append(f"{key} = {value}")
+                out.append(f"{key}{sep}{value}")
                 done = True
             in_section = stripped.lower() == f"[{section.lower()}]"
         elif in_section and not done and stripped.split("=")[0].strip().lower() == key.lower() and "=" in stripped:
             comment = line[line.index(";"):] if ";" in line else ""
-            out.append(f"{key} = {value}" + (f"   {comment}" if comment else ""))
+            out.append(f"{key}{sep}{value}" + (f"   {comment}" if comment else ""))
             done = True
             continue
         out.append(line)
     if not done:
         if not in_section:
             out += ["", f"[{section}]"]
-        out.append(f"{key} = {value}")
+        out.append(f"{key}{sep}{value}")
     path.write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
@@ -99,6 +100,9 @@ def own_config(own: Path = OWN_DIR) -> tuple[int, str]:
     for name in ("user.ini", "global.ini"):  # OBS 31+ reads user.ini, older global.ini
         if not (cfg / name).is_file():
             (cfg / name).write_text("[General]\nFirstRun=true\n", encoding="utf-8")
+        # No "OBS is still currently active" question when CrashReport closes its OBS while it records (a run
+        # the user stopped halfway, 2026-12-17): OBS would show its window and wait for a click.
+        set_ini_value(cfg / name, "General", "ConfirmOnExit", "false", sep="=")
     return port, data["server_password"]
 
 

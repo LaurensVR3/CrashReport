@@ -77,6 +77,12 @@ def server_id(server_name: str) -> str:
     return file_safe(last) if last else ""
 
 
+def race_id(server_name: str) -> str:
+    """'lowfuelmotorsport.com | 346028|1' -> '346028': LFM's race id, without the split (A21); '' if none."""
+    first = server_name.split(" | ")[-1].split("|")[0].strip() if "lowfuelmotorsport" in (server_name or "") else ""
+    return first if first.isdigit() else ""
+
+
 def clock(seconds: float) -> str:
     m, s = divmod(seconds, 60)
     return f"{int(m)}:{s:04.1f}"

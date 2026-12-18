@@ -149,7 +149,7 @@ function renderRaces() {
     "aria-current": r.id === S.selected ? "true" : null,
     onclick: () => { S.selected = r.id; renderRaces(); renderRace(); },
   },
-  h("span", { class: "track" }, r.track),
+  h("span", { class: "track" }, r.nav),
   h("span", { class: "meta" }, h("span", { class: "when" }, r.when), h("span", { class: `badge ${r.tone}` }, r.badge))));
   $("races").replaceChildren(h("h2", {}, "Your races"), ...(list.length ? list :
     [h("p", { class: "muted", style: "margin: 0 10px; font-size: 13px" }, "None yet.")]));

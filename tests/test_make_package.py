@@ -52,6 +52,9 @@ class MakePackageTests(unittest.TestCase):
 
     def test_names(self):
         self.assertEqual(make_package.server_id("lowfuelmotorsport.com | 346028|1"), "346028-1")
+        self.assertEqual(make_package.race_id("lowfuelmotorsport.com | 346028|1"), "346028")
+        self.assertEqual(make_package.race_id("lowfuelmotorsport.com | Mazda Cup | DRY Practice 1 EU"), "")
+        self.assertEqual(make_package.race_id("my server | 12|1"), "")
         self.assertEqual(make_package.display("#11 | Sam Example"), "#11 Sam Example")
         self.assertEqual(make_package.file_safe('a/b: "c"?'), "a-b- -c")
 

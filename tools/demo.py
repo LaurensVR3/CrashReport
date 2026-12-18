@@ -16,7 +16,8 @@ YOU = "#7 | You Racer"
 
 def _race(n: int, track: str, hours_ago: float, state: str, incidents: list, server: str) -> races.Race:
     started = datetime.now(timezone.utc) - timedelta(hours=hours_ago)
-    return races.Race(Path(f"demo/race{n}.jsonl"), {"track_name": track, "track_id": f"demo{n}"}, started,
+    return races.Race(Path(f"demo/race{n}.jsonl"), {"track_name": track, "track_id": f"demo{n}",
+                                                        "server_name": "lowfuelmotorsport.com | " + server.replace("-", "|")}, started,
                       started + timedelta(hours=72), server, Path("demo.acreplay"), state, incidents)
 
 

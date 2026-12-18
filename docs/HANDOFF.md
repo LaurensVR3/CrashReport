@@ -42,8 +42,8 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
   - VirusTotal on v0.0.5: 1 engine, Tamiza `ML:Win64/Generic.T5` (a machine-learning generic verdict, typical for PyInstaller one-file exes). Options given to the maintainer: false-positive report to the vendor, bootloader built from source in the release workflow, code signing (e.g. SignPath for OSS). The maintainer argues the ML hit with Overtake; no build change.
 
 ## Next
-0. v0.0.6 released 2026-12-18. Maintainer: paste the updated `docs/overtake-post.bbcode` (step 2) into the Overtake page; argue the VirusTotal ML hit there.
-1. v0.0.5 released 2026-12-15. Maintainer: try the in-tool update from 0.0.4 to 0.0.5 (first real test of D40's download and self-replace); MT12 (restore after a stopped run) when convenient.
+0. v0.0.6 released 2026-12-18; the in-tool update (D40) worked on the rig (maintainer). Maintainer: asking Overtake to approve v0.0.6 (VirusTotal ML hit argued there), then paste the updated `docs/overtake-post.bbcode` (step 2) into the page.
+1. Maintainer: MT12 (restore after a stopped run) when convenient.
 2. Maintainer: MT10 (Settings and keeping data) on the rig with real races, and MT9 steps 4 and 5 (the uninstall; A28 on the rig's OBS) if not covered by the v0.0.3 test. Paste back the results.
 3. Maintainer, from before: MT7 steps 3a and 3b (now with a card's Record again); then close issues #1 and #2. MT8 when convenient.
 4. Open from before: stewards' feedback on the T1 video; Windows Firewall's "OBS Browser Page" prompt is the maintainer's to answer.

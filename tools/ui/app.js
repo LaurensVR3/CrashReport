@@ -112,7 +112,7 @@ const REASONS = {
   no_replay: ["The replay is missing", "Assetto Corsa's autosaved replay of this race is missing, so it can't be recorded. Turn replay autosave on in Settings for next time.",
     () => h("button", { class: "btn go", onclick: () => openSettings("setup") }, "Open Settings")],
   no_incidents: ["Nothing to report", "There are no car-to-car incidents of yours in this race."],
-  nothing: ["Nothing to record", "Every race already has its videos."],
+  nothing: ["Nothing to record", "Every incident already has its video, or you chose not to report it."],
   gone: ["This race is gone", "The list has been refreshed."],
 };
 function explain(reason) {
@@ -157,7 +157,7 @@ function renderRaces() {
 
 // --- the selected race ---------------------------------------------------------------------------
 const EMPTY = {
-  "new": ["film", "No videos yet", "Press Make report videos at the top to record this race's incidents."],
+  "not reporting": ["flag", "Nothing to report", "You chose not to report any of this race's incidents."],
   "no incidents": ["flag", "A clean race", "No car-to-car incidents of yours in this race. Nothing to report."],
   "no replay": ["warn", "The replay is missing", "Assetto Corsa's autosaved replay of this race is missing, so it can't be recorded. Turn replay autosave on for next time in Settings.", "setup"],
   "window closed": ["flag", "Too late to report", "LFM no longer takes reports for this race."],
@@ -174,11 +174,9 @@ async function renderRace() {
   }
   const clock = h("div", { class: `clock${race.urgent ? " urgent" : ""}` },
     h("span", { class: "left" }, race.closed ? "Closed" : race.left), h("span", { class: "by" }, `Report by ${race.deadline}`));
-  const redo = race.state === "videos ready" && !race.closed
-    ? h("button", { class: "btn small", onclick: () => redoRace(race) }, "Record again") : null;
   const head = h("div", { class: "race-head" },
     h("div", {}, h("h1", {}, race.track),
-      h("div", { class: "facts" }, h("span", {}, "Raced ", h("b", {}, race.when)), h("span", {}, "Server ", h("b", { class: "selectable" }, race.server)), redo)),
+      h("div", { class: "facts" }, h("span", {}, "Raced ", h("b", {}, race.when)), h("span", {}, "Server ", h("b", { class: "selectable" }, race.server)))),
     h("div", { class: "grow" }), clock);
   box.replaceChildren(head);
 
@@ -186,26 +184,71 @@ async function renderRace() {
   const v = await call("videos", race.id);
   if (turn !== S.render) return;  // another race was picked, or the list refreshed, meanwhile
   S.cards = v.cards;
-  if (!v.cards.length) {
+  if (!v.cards.length && !v.pending.length && !v.skipped.length) {
     const [ic, title, text, action] = EMPTY[v.empty] || ["film", "Nothing here", ""];
     box.append(h("div", { class: "empty" }, icon(ic), h("h2", {}, title), h("p", {}, text),
       action ? h("button", { class: "btn", onclick: () => openSettings("setup") }, "Open Settings") : null));
     return;
   }
-  box.append(h("div", { class: "note" }, icon("warn"),
+  if (v.pending.length) box.append(toRecord(race, v));
+  if (v.cards.length) box.append(h("div", { class: "note" }, icon("warn"),
     h("p", {}, "Watch every video yourself and check that it meets LFM's reporting guideline before you submit a report. CrashReport makes the video; the report is yours."),
     h("button", { class: "btn small", onclick: () => api().open("guideline") }, "Open the guideline")));
   if (v.too_many) {
     box.append(h("div", { class: "note" }, icon("warn"),
-      h("p", {}, `LFM takes ${v.max_reports} reports per race and this race has ${v.cards.length} incidents. File the ones that matter most.`)));
+      h("p", {}, `LFM takes ${v.max_reports} reports per race and you have ${v.cards.length + v.pending.length} incidents here. File the ones that matter most.`)));
   }
-  for (const c of v.cards) box.append(card(c));
+  for (const c of v.cards) { c.can_redo = v.can_record; box.append(card(c)); }
+  if (v.skipped.length) box.append(notReporting(race, v));
 }
 
-function redoRace(race) {
-  confirmDialog("Record this race again?", "The current videos of this race are replaced, and their pasted links and Filed ticks are cleared.",
+// --- incidents without a video (D43): still to record, or left out by the user ---------------------------
+function incidentRow(race, inc, actions) {
+  const vs = [];
+  inc.drivers.forEach((d, i) => { if (i) vs.push(h("span", { class: "and" }, i === 1 ? "and" : "+")); vs.push(plate(d)); });
+  return h("div", { class: "incident" }, h("div", { class: "lap" }, `Lap ${inc.lap}`), h("div", { class: "vs" }, vs),
+    h("div", { class: "incident-actions" }, actions));
+}
+
+function toRecord(race, v) {
+  const n = v.pending.length;
+  const rows = v.pending.map((inc) => incidentRow(race, inc, [h("span", { class: "muted" }, "Not reporting it?"),
+    ...[["my fault", "Own fault"], ["racing incident", "Racing incident"]].map(([reason, label]) =>
+      h("button", { class: "btn small", onclick: () => skipIncident(race, inc, reason) }, label))]));
+  const record = h("button", { class: "btn go", disabled: !v.can_record || S.state.busy, onclick: () => recordRace(race) },
+    icon("film"), "Record this race");
+  return h("section", { class: "incidents todo-list" },
+    h("div", { class: "incidents-head" },
+      h("div", {}, h("h2", {}, `${n === 1 ? "1 incident" : `${n} incidents`} to record`),
+        h("p", {}, v.can_record ? `Takes ${v.record_time}. Leave out the ones you won't report: they aren't recorded.`
+          : "The replay of this race is missing, so it can't be recorded.")),
+      record),
+    rows);
+}
+
+function notReporting(race, v) {
+  return h("section", { class: "incidents" },
+    h("div", { class: "incidents-head" }, h("div", {}, h("h2", {}, "Not reporting"),
+      h("p", {}, "You left these out. They aren't recorded."))),
+    v.skipped.map((inc) => incidentRow(race, inc, [h("span", { class: "fold-hint" }, NOT_REPORTED[inc.reason] || inc.reason),
+      h("button", { class: "btn small", disabled: !v.can_record, onclick: () => skipIncident(race, inc, "") }, "Record it after all")])));
+}
+
+async function skipIncident(race, inc, reason) {
+  await call("skip_incident", race.id, inc.id, reason);
+  toast(reason ? `Lap ${inc.lap} left out: ${NOT_REPORTED[reason]}` : `Lap ${inc.lap} is back on the list to record`);
+  refresh(true);
+}
+
+async function recordRace(race) {
+  const r = await call("record_race", race.id);
+  r.ok ? showRecording(r) : explain(r.reason);
+}
+
+function redoIncident(c) {
+  confirmDialog(`Record lap ${c.lap} again?`, "Only this incident is played and recorded again. Its video, pasted link and Filed tick are replaced; the race's other videos stay as they are.",
     "Record again", async () => {
-      const r = await call("redo", race.id);
+      const r = await call("record_incident", c.report);
       r.ok ? showRecording(r) : explain(r.reason);
     });
 }
@@ -248,7 +291,10 @@ function card(c) {
   const left = h("div", { class: "left" }, shot, h("div", { class: "shot-caption" },
     c.deleted ? h("span", { class: "watch" }, "Deleted to save space. ") : h("span", { class: "watch" }, "Watch it first. "),
     h("span", { class: "selectable" }, c.name), h("br"),
-    c.deleted ? null : h("button", { class: "btn small", onclick: () => api().show_file(c.file) }, "Show file")));
+    h("div", { class: "row" },
+      c.deleted ? null : h("button", { class: "btn small", onclick: () => api().show_file(c.file) }, "Show file"),
+      c.can_redo ? h("button", { class: "btn small", title: "Play this incident again and record a new video",
+        disabled: S.state.busy, onclick: () => redoIncident(c) }, "Record again") : null)));
 
   // right: the three steps
   const right = h("div", {}, stepUpload(c, at), stepReport(c, at), stepFiled(c, at));

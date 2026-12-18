@@ -89,7 +89,10 @@ def clock(seconds: float) -> str:
 
 
 def build(incidents_path: Path, director_path: Path, out_root: Path | None, lfm_plus: bool,
-          log_override: Path | None = None) -> list[tuple[Path, list[str], str]]:
+          log_override: Path | None = None, only: list[int] | None = None) -> list[tuple[Path, list[str], str]]:
+    """Name the videos of a replay run and write their report data. only: the incident ids (1..) the run
+    played, in order (D43); the others keep their videos and report data. Names are worked out over every
+    incident, so a name that occurs twice keeps its number."""
     incidents = json.loads(incidents_path.read_text(encoding="utf-8"))
     header = session_header(log_override or Path(incidents["log"]))
     names = {c["car_index"]: c["driver"] for c in header["cars"]}
@@ -117,6 +120,11 @@ def build(incidents_path: Path, director_path: Path, out_root: Path | None, lfm_
         while str(video_path) in used:  # same names twice in one race: number them
             video_path, k = race_dir / f"{name} ({k}).mp4", k + 1
         used.add(str(video_path))
+        if only is not None:
+            if n not in only:
+                continue
+            run = runs.get(only.index(n) + 1)  # the director numbers the incidents it played 1..
+        played_as = only.index(n) + 1 if only is not None else n  # in the director log and its shots' names
 
         video_file, duration, perspectives = None, None, []
         recorded = Path(run["video"]) if run and run["video"] else None
@@ -157,11 +165,11 @@ def build(incidents_path: Path, director_path: Path, out_root: Path | None, lfm_
                 "drivers": drivers,
             },
             "video": {"file": video_file or "", "duration_s": duration, "perspectives": perspectives,
-                      "director_run": director_path.stem},
+                      "director_run": director_path.stem, "director_incident": played_as},
             "comment_draft": comment,
         }
         data_dir.mkdir(parents=True, exist_ok=True)
-        data_path = data_dir / f"{name}.json"
+        data_path = data_dir / f"{video_path.stem}.json"  # with its (2) when the name occurs twice
         data_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
         summary = (f"Lap {lap}, session time {clock(inc['session_time_s'])}; involved: "
                    + ", ".join(display(o) for o in other_names)

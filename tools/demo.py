@@ -12,12 +12,15 @@ import races
 
 FRAME = app_api.races.REPO / "docs" / "images" / "video-frame.jpg"  # names blurred (README)
 YOU = "#7 | You Racer"
+CARS = [{"car_index": i, "driver": d} for i, d in enumerate(
+    [YOU, "#21 | Alex Sample", "#33 | Robin Testdriver", "#5 | Kim Placeholder", "#18 | Jo Madeup"])]
 
 
 def _race(n: int, track: str, hours_ago: float, state: str, incidents: list, server: str) -> races.Race:
     started = datetime.now(timezone.utc) - timedelta(hours=hours_ago)
     return races.Race(Path(f"demo/race{n}.jsonl"), {"track_name": track, "track_id": f"demo{n}",
-                                                        "server_name": "lowfuelmotorsport.com | " + server.replace("-", "|")}, started,
+                                                        "server_name": "lowfuelmotorsport.com | " + server.replace("-", "|"),
+                                                        "player_car_index": 0, "cars": CARS}, started,
                       started + timedelta(hours=72), server, Path("demo.acreplay"), state, incidents)
 
 
@@ -41,7 +44,8 @@ class DemoApi(app_api.Api):
         self._stop_after_race = False
         self._out = Path("demo")
         self._lfm_plus, self._max_reports, self._setup_done = True, 3, True
-        inc = [{"other_cars": [1]}, {"other_cars": [2, 3]}]
+        inc = [{"lap": 2, "other_cars": [{"car_index": 1}]}, {"lap": 7, "other_cars": [{"car_index": 4}]},
+               {"lap": 10, "other_cars": [{"car_index": 2}, {"car_index": 3}]}]
         self._demo = [
             _race(1, "ACF Interlagos - GP - LFM v2", 1.2, "new", inc, "400211-1"),
             _race(2, "ACF Interlagos - GP - LFM v2", 4.2, "videos ready", [], "400187-1"),
@@ -49,6 +53,9 @@ class DemoApi(app_api.Api):
             _race(4, "Brands Hatch - GP", 64, "no incidents", [], "399512-1"),
         ]
         r2, r3 = self._demo[1], self._demo[2]
+        r2.incidents = [{"lap": 0, "other_cars": [{"car_index": 1}, {"car_index": 3}]}, {"lap": 8, "other_cars": [{"car_index": 2}]}]
+        r3.incidents = [{"lap": 3, "other_cars": [{"car_index": 4}]}]
+        r2.recorded, r3.recorded = {1, 2}, {1}
         self._demo_videos = {
             r2.log: [_video(r2, 1, 1, ["#21 | Alex Sample", "#4 | Chris Demo"], url="https://youtu.be/dQw4w9WgXcQ"),
                      _video(r2, 2, 9, ["#33 | Robin Testdriver"])],
@@ -109,8 +116,17 @@ class DemoApi(app_api.Api):
     def can_record(self):
         return {"ok": False, "reason": "busy"} if self._busy else {"ok": True}
 
-    def redo(self, race_id):
-        return {"ok": False, "reason": "closed"}
+    def skip_incident(self, race_id, incident, reason):
+        race = self._race(race_id)
+        if reason:
+            race.skipped[int(incident)] = reason
+        else:
+            race.skipped.pop(int(incident), None)
+        if not race.pending:
+            race.state = "videos ready" if race.recorded else "not reporting"
+        elif race.state == "not reporting":
+            race.state = "new"
+        return {"ok": True}
 
     def _record(self, race, ac_dir, report):
         steps = race.steps
@@ -120,10 +136,14 @@ class DemoApi(app_api.Api):
         for i in range(steps + 1):
             report(i, texts[min(len(texts) - 1, i * len(texts) // (steps + 1))])
             time.sleep(1.2)
-        race.state = "videos ready"
-        self._demo_videos[race.log] = [_video(race, 1, 3, ["#21 | Alex Sample"]),
-                                       _video(race, 2, 11, ["#33 | Robin Testdriver", "#5 | Kim Placeholder"])]
-        return [(Path(v["video"]["file"]), [], "") for v in self._demo_videos[race.log]]
+        made = {v["incident"]["id"]: v for v in self._demo_videos.get(race.log, [])}
+        for n in race.to_record:
+            inc = race.incidents[n - 1] if n <= len(race.incidents) else {"lap": n * 3, "other_cars": [{"car_index": 1}]}
+            made[n] = _video(race, n, inc["lap"] + 1, [CARS[o["car_index"]]["driver"] for o in inc["other_cars"]])
+            race.recorded.add(n)
+        self._demo_videos[race.log] = [made[k] for k in sorted(made)]
+        race.state = "videos ready" if not race.pending else "new"
+        return [(Path(made[n]["video"]["file"]), [], "") for n in race.to_record]
 
     def _work(self, todo, total_steps, total_seconds):
         """The real _work with OBS and AC left alone: nothing on this PC is started or touched."""

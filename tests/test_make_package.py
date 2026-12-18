@@ -50,6 +50,24 @@ class MakePackageTests(unittest.TestCase):
         path = self.tmp / "director" / "reports" / (video.stem + ".json")
         return json.loads(path.read_text(encoding="utf-8"))
 
+    def test_only_some_incidents(self):
+        """D43: a run that played only incident 2 (as its incident 1) names and fills in only incident 2, with the
+        number its name has among all of the race's incidents."""
+        data = json.loads(self.incidents.read_text(encoding="utf-8"))
+        data["incidents"] = data["incidents"] * 2  # two incidents with the same drivers and lap
+        self.incidents.write_text(json.dumps(data), encoding="utf-8")
+        video = self.tmp / "obs.mp4"
+        make_video(video, 95)
+        director = self.tmp / "director" / "run.jsonl"
+        director.parent.mkdir()
+        director.write_text("\n".join(json.dumps(r) for r in director_log(video)), encoding="utf-8")
+        [(out, problems, _)] = make_package.build(self.incidents, director, self.tmp / "out", False, only=[2])
+        self.assertEqual(problems, [])
+        self.assertEqual(out.name, "example server - Driver 0 vs Driver 10 - Lap 1 (2).mp4")
+        report = self.report_data(out)
+        self.assertEqual((report["incident"]["id"], report["video"]["director_incident"]), (2, 1))
+        self.assertEqual(len(report["video"]["perspectives"]), 1 + 2 * 4 + 1)
+
     def test_names(self):
         self.assertEqual(make_package.server_id("lowfuelmotorsport.com | 346028|1"), "346028-1")
         self.assertEqual(make_package.race_id("lowfuelmotorsport.com | 346028|1"), "346028")

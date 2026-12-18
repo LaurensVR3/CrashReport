@@ -14,7 +14,7 @@ You race as usual, without CrashReport open. Afterwards you open CrashReport fro
 
 **1. Race on LFM** as usual. The CrashReport window doesn't need to be open: when you installed CrashReport, it put a small app into Assetto Corsa that starts with AC by itself and quietly logs each race (who touched whom, and when). Nothing to turn on, nothing to do in game.
 
-**2. Open CrashReport and press "Make report videos".** It lists your races with the time left to report. One click records every incident of every race that still needs videos. OBS and Assetto Corsa start, record and close by themselves; leave the PC alone for a few minutes.
+**2. Open CrashReport and press "Make report videos".** It lists your races with the time left to report. One click records every incident of every race that still needs videos, or open a race to record just that one. An incident you won't report (your own fault, a racing incident) can be left out before recording, and any video can be recorded again on its own. OBS and Assetto Corsa start, record and close by themselves; leave the PC alone for a few minutes.
 
 ![Recording: progress, time left, hands-off warning](docs/images/recording.png)
 

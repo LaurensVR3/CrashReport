@@ -66,9 +66,23 @@ class RaceTests(unittest.TestCase):
         early = datetime(2026, 12, 13, tzinfo=timezone.utc)
         [race] = races.list_races(self.out, self.replays, now=early)
         self.assertEqual(race.state, "no replay")
-        races.marker(self.out, self.log).write_text("C:\\x.mp4\n", encoding="utf-8")
+        races.set_skip(self.out, self.log, 1, "racing incident")  # D43: left out before recording
         [race] = races.list_races(self.out, self.replays, now=early)
-        self.assertEqual(race.state, "videos ready")
+        self.assertEqual((race.state, race.pending, race.skipped), ("not reporting", [], {1: "racing incident"}))
+        races.set_skip(self.out, self.log, 1, "")
+        self.assertFalse(races.skip_file(self.out, self.log).exists())
+        self.write_report(1)
+        [race] = races.list_races(self.out, self.replays, now=early)
+        self.assertEqual((race.state, race.recorded), ("videos ready", {1}))
+
+    def write_report(self, incident: int):
+        video = self.out / "videos" / f"v{incident}.mp4"
+        video.parent.mkdir(parents=True, exist_ok=True)
+        video.write_bytes(b"")
+        report = self.out / "director" / "reports" / f"r{incident}.json"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(json.dumps({"race": {"session_start_iso": races.header_of(self.log)["started_iso"]},
+                                      "incident": {"id": incident}, "video": {"file": str(video)}}), encoding="utf-8")
 
     def test_qualifying_logs_are_not_races(self):
         q = self.out / "logs" / "20261212-172031_vhe_interlagos_s0.jsonl"

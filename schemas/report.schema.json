@@ -50,7 +50,8 @@
       "properties": {
         "file": { "type": "string" },
         "duration_s": { "type": "number" },
-        "director_run": { "type": "string", "description": "director log name; its OBS screenshots are <output_dir>/director/shots/<run>_i<id>_s<step>_*.png" },
+        "director_run": { "type": "string", "description": "director log name; its OBS screenshots are <output_dir>/director/shots/<run>_i<n>_s<step>_*.png" },
+        "director_incident": { "type": "integer", "description": "n above: the incident's number in that run, which played only some incidents (D43); missing means incident.id" },
         "youtube_url": { "type": "string", "description": "pasted by the user in the desktop tool" },
         "perspectives": {
           "type": "array",

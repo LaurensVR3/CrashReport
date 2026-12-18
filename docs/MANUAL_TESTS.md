@@ -103,3 +103,18 @@ On the rig, with MyHud (or any other overlay app) and Python apps such as SimHub
 3. Your OBS keeps recording the whole time; its profile and scenes stay yours. CrashReport's video is complete and smooth.
 4. Stop your recording and play it: no gaps or stutter while CrashReport worked.
 **Paste back:** whether both videos are fine, and any stutter or dropped frames OBS reported (Stats dock).
+
+## MT14: Stop a recording halfway, then the next race (D42)
+1. Have at least two races with incidents to record. In your own OBS, start a stream or recording.
+2. CrashReport: Make report videos. While the first race records, close Assetto Corsa yourself (Alt+F4).
+3. The second race starts by itself and records normally. No OBS window and no "OBS is still currently active" question appear at any time.
+4. At the end the dialog lists only the first race as failed. Your own OBS kept streaming or recording.
+**Paste back:** the done dialog's text, and whether any OBS window or question showed.
+
+## MT15: Record per race, leave incidents out, record one again (D43)
+1. Pick a race with two or more incidents that has no videos yet. Its page lists them under "N incidents to record". The left list shows `<track> - <race id>` (e.g. `Circuit Zolder - 346090`).
+2. On one incident press Racing incident. It moves to "Not reporting" and the counts (page, left list, top bar) go down by one.
+3. Press Record this race. Only that race's remaining incidents are recorded (the progress says "incident 1 of N-1").
+4. On one of the new videos, press Record again and confirm. Only that incident is played; its card comes back with a new video and an empty link; the race's other cards keep their links and ticks.
+5. Under Not reporting, press Record it after all: the incident is back on the list to record.
+**Paste back:** what you saw at steps 2 to 5, and anything that looked wrong.

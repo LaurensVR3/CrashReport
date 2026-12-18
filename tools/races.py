@@ -4,7 +4,8 @@ A race is a race-session log (session_type 3) in <output_dir>\\logs. For each on
 race replay, the player's incidents (tools/find_incidents.py), and the videos already made for it.
 record_race() makes the videos: tools/ac_offline.ps1 plays the replay with the report view while OBS
 records (D15 to D22), then tools/make_package.py names them (D23). A race that is done gets a
-<output_dir>\\director\\<log>.processed marker (D25).
+<output_dir>\\director\\<log>.processed marker (D25). Incidents are numbered 1.. in their incidents.json; each one
+is recorded, or left out by the user before recording (<log>.skip.json, D43), or still to record.
 """
 import configparser
 import ctypes
@@ -54,9 +55,21 @@ class Race:
     deadline: datetime           # UTC, R17
     server: str
     replay: Path | None
-    state: str                   # new, no incidents, videos ready, no replay, window closed
+    state: str                   # new, no incidents, videos ready, not reporting, no replay, window closed
     incidents: list = field(default_factory=list)
     incidents_file: Path | None = None
+    recorded: set = field(default_factory=set)    # incident ids (1..) with a video
+    skipped: dict = field(default_factory=dict)   # incident id -> the user's reason not to record it (D43)
+    record_ids: list | None = None                # what the next run records; None: every pending incident
+
+    @property
+    def pending(self) -> list[int]:
+        """Incident ids still to record: no video, and not left out by the user."""
+        return [n for n in range(1, len(self.incidents) + 1) if n not in self.recorded and n not in self.skipped]
+
+    @property
+    def to_record(self) -> list[int]:
+        return self.pending if self.record_ids is None else self.record_ids
 
     @property
     def title(self) -> str:
@@ -64,7 +77,7 @@ class Race:
 
     @property
     def steps(self) -> int:
-        return sum(STEPS_PER_CAR * (1 + len(i["other_cars"])) + 1 for i in self.incidents)
+        return sum(STEPS_PER_CAR * (1 + len(self.incidents[n - 1]["other_cars"])) + 1 for n in self.to_record)
 
 
 def header_of(log: Path) -> dict:
@@ -104,6 +117,33 @@ def marker(out: Path, log: Path) -> Path:
     return out / "director" / f"{log.stem}.processed"
 
 
+def skip_file(out: Path, log: Path) -> Path:
+    return out / "director" / f"{log.stem}.skip.json"
+
+
+def load_skips(out: Path, log: Path) -> dict[int, str]:
+    """Incidents the user chose not to record (D43): id -> "my fault" or "racing incident"."""
+    try:
+        return {int(k): v for k, v in json.loads(skip_file(out, log).read_text(encoding="utf-8")).items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def set_skip(out: Path, log: Path, incident: int, reason: str) -> None:
+    """Leave an incident out of recording for the user's reason, or ("") record it after all."""
+    skips = load_skips(out, log)
+    if reason:
+        skips[incident] = reason
+    else:
+        skips.pop(incident, None)
+    path = skip_file(out, log)
+    if skips:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({str(k): v for k, v in sorted(skips.items())}, indent=2), encoding="utf-8")
+    elif path.is_file():
+        path.unlink()
+
+
 def load_incidents(out: Path, log: Path) -> tuple[Path, list]:
     """The player's incidents in a race log, cached next to the director logs."""
     path = out / "director" / f"{log.stem}.incidents.json"
@@ -129,15 +169,19 @@ def list_races(out: Path, replay_dir: Path, lfm_plus: bool = False, now: datetim
                     make_package.server_id(header.get("server_name", "")) or header["track_id"],
                     find_replay(header, replay_dir, log_seconds(log)), "new")
         done = marker(out, log)
-        if done.is_file():
-            race.state = "no incidents" if "no incidents" in done.read_text(encoding="utf-8") else "videos ready"
+        if done.is_file() and "no incidents" in done.read_text(encoding="utf-8"):
+            race.state = "no incidents"
         elif race.deadline <= now:
             race.state = "window closed"
         else:
             race.incidents_file, race.incidents = load_incidents(out, log)
+            race.recorded = {v["incident"]["id"] for v in videos_of(out, race)}
+            race.skipped = load_skips(out, log)
             if not race.incidents:
                 race.state = "no incidents"
                 done.write_text(f"{now:%Y-%m-%dT%H:%M:%S} no incidents\n", encoding="utf-8")
+            elif not race.pending:
+                race.state = "videos ready" if race.recorded else "not reporting"
             elif race.replay is None:
                 race.state = "no replay"
         races.append(race)
@@ -173,7 +217,8 @@ def thumbnail(out: Path, data: dict) -> Path | None:
     run = data.get("video", {}).get("director_run")
     if not run:
         return None
-    shots = sorted((out / "director" / "shots").glob(f"{run}_i{data['incident']['id']}_s1_*.png"))
+    played_as = data["video"].get("director_incident", data["incident"]["id"])  # D43: its number in that run
+    shots = sorted((out / "director" / "shots").glob(f"{run}_i{played_as}_s1_*.png"))
     return shots[0] if shots else None
 
 
@@ -259,11 +304,20 @@ def record_race(race: Race, out: Path, ac_dir: Path, lfm_plus: bool, on_progress
         raise RuntimeError("Tracks without a layout are not supported yet.")  # ac_offline.ps1 -File cannot pass ''
     car = next(c["car_id"] for c in race.header["cars"] if c["car_index"] == race.header.get("player_car_index", 0))
     director = out / "director"
+    ids = list(race.to_record)
+    if not ids:
+        return []
+    played = race.incidents_file
+    if ids != list(range(1, len(race.incidents) + 1)):  # some of them (D43): the director plays this file's
+        everything = json.loads(race.incidents_file.read_text(encoding="utf-8"))
+        everything["incidents"] = [race.incidents[n - 1] for n in ids]
+        played = director / f"{race.log.stem}.run.json"
+        played.write_text(json.dumps(everything, indent=2), encoding="utf-8")
     start = time.time()
     cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(paths.AC_OFFLINE),
-           "-Replay", str(race.replay), "-Incidents", str(race.incidents_file), "-AcDir", str(ac_dir),
+           "-Replay", str(race.replay), "-Incidents", str(played), "-AcDir", str(ac_dir),
            "-Track", race.header["track_id"], "-Layout", race.header["track_layout"], "-Car", car,
-           "-Seconds", str(60 + 150 * len(race.incidents)), "-ShotEvery", "0", "-AppOutput", str(out),
+           "-Seconds", str(60 + 150 * len(ids)), "-ShotEvery", "0", "-AppOutput", str(out),
            "-OutRoot", str(out / "runs")]
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
                             creationflags=subprocess.CREATE_NO_WINDOW)
@@ -287,7 +341,7 @@ def record_race(race: Race, out: Path, ac_dir: Path, lfm_plus: bool, on_progress
                            "button again.")
     if not any(r.get("type") == "done" for r in rows):
         raise RuntimeError(f"The replay run did not finish. See the newest folder in {out / 'runs'}.")
-    results = make_package.build(race.incidents_file, run, out, lfm_plus)
+    results = make_package.build(race.incidents_file, run, out, lfm_plus, only=ids)
     if all(not problems for _, problems, _ in results):
         marker(out, race.log).write_text("\n".join(str(v) for v, _, _ in results) + "\n", encoding="utf-8")
     return results

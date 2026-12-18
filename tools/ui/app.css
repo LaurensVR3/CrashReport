@@ -167,6 +167,22 @@ button, input { font: inherit; color: inherit; }
 .empty h2 { font: 600 20px/1.3 var(--display); color: var(--ink); margin: 0 0 6px; }
 .empty p { margin: 0 0 18px; }
 
+/* --- incidents without a video (D43): to record, or left out --------------------------------------- */
+.incidents {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  margin-bottom: 18px; padding: 16px 20px 8px;
+}
+.incidents.todo-list { border-top: 5px solid var(--signal); }
+.incidents-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.incidents-head > div { flex: 1; min-width: 240px; }
+.incidents-head h2 { font: 600 19px/1.2 var(--display); margin: 0 0 2px; }
+.incidents-head p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.incident { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.incidents-head + .incident { border-top: 0; }
+.incident .lap { font-size: 20px; min-width: 3.4em; }
+.incident-actions { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.incidents .fold-hint { color: var(--muted); }
+
 /* --- a video card -------------------------------------------------------------------------------- */
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);

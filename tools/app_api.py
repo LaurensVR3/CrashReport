@@ -207,7 +207,9 @@ class Api:
             filed = sum(1 for v in videos if v.get("filed"))
             done = sum(1 for v in videos if v.get("filed") or v.get("not_reported"))
             if r.state == "new":
-                badge, tone = f"{len(r.incidents)} to record", "todo"
+                badge, tone = f"{len(r.pending)} to record", "todo"
+            elif r.state == "not reporting":
+                badge, tone = "Not reporting", "done"
             elif videos and done == len(videos):
                 badge, tone = ("All filed" if filed == done else "All done"), "done"
             elif videos:
@@ -224,7 +226,7 @@ class Api:
                 "urgent": tone not in ("done", "quiet") and not closed and hours_left(r.deadline) < URGENT_HOURS,
                 "closed": closed})
         todo = [r for r in self._races if r.state == "new"]
-        n = sum(len(r.incidents) for r in todo)
+        n = sum(len(r.pending) for r in todo)
         return {
             "version": VERSION, "setup_done": self._setup_done, "lfm_plus": self._lfm_plus, "max_reports": self._max_reports,
             "busy": self._busy, "races": rows, "status": self._status(),
@@ -242,14 +244,33 @@ class Api:
             items.append({"text": "OBS isn't installed", "action": "obs", "label": "Get OBS"})
         return items
 
+    def _incident_rows(self, race, ids) -> list[dict]:
+        """Incidents without a video, for the race page: to record, or left out by the user (D43)."""
+        names = {c["car_index"]: c.get("driver", "") for c in race.header.get("cars", [])}
+        player = race.header.get("player_car_index", 0)
+        rows = []
+        for n in ids:
+            inc = race.incidents[n - 1]
+            cars = [player] + [o["car_index"] for o in inc["other_cars"]]
+            rows.append({"id": n, "lap": inc.get("lap", 0) + 1,  # A19: LFM counts from lap 1
+                         "drivers": [make_package.display(names.get(c) or f"car {c}") for c in cars],
+                         "reason": race.skipped.get(n, "")})
+        return rows
+
     def videos(self, race_id: str) -> dict:
-        """The selected race's video cards, or the reason it has none."""
+        """The selected race's video cards, its incidents still to record and those the user left out, or the
+        reason it has none."""
         race = self._race(race_id)
         if race is None:
-            return {"cards": [], "empty": "gone"}
+            return {"cards": [], "pending": [], "skipped": [], "empty": "gone"}
         videos = self._videos(race)
-        if not videos:
-            return {"cards": [], "empty": race.state}
+        open_ = hours_left(race.deadline) > 0 and race.state != "window closed"
+        pending = self._incident_rows(race, race.pending) if open_ else []
+        skipped = self._incident_rows(race, sorted(n for n in race.skipped if n not in race.recorded)) if open_ else []
+        extra = {"pending": pending, "skipped": skipped, "can_record": open_ and race.replay is not None,
+                 "record_time": minutes(len(pending) * SECONDS_PER_INCIDENT + SECONDS_PER_RACE)}
+        if not videos and not pending and not skipped:
+            return {"cards": [], "empty": race.state, **extra}
         cards = []
         for n, data in enumerate(videos, start=1):
             inc = data["incident"]
@@ -265,9 +286,9 @@ class Api:
                 "deleted": bool(data["video"].get("deleted")) and not video.is_file(),
                 "not_reported": data.get("not_reported", ""), "deadline": local(race.deadline), "left": left(race.deadline),
             })
-        reporting = sum(1 for v in videos if not v.get("not_reported"))
+        reporting = sum(1 for v in videos if not v.get("not_reported")) + len(pending)
         return {"cards": cards, "empty": "", "too_many": reporting > self._max_reports,
-                "max_reports": self._max_reports}
+                "max_reports": self._max_reports, **extra}
 
     def thumbnail(self, report: str) -> str:
         """The card's picture as a data: URI (an html= page cannot load files), or ''."""
@@ -375,20 +396,50 @@ class Api:
         return {"ok": True}
 
     def make_videos(self) -> dict:
-        return self._start([r for r in self._races if r.state == "new"])
+        todo = [r for r in self._races if r.state == "new"]
+        for r in todo:
+            r.record_ids = None
+        return self._start(todo)
 
-    def redo(self, race_id: str) -> dict:
-        race = self._race(race_id)
+    def _can_record_race(self, race) -> str:
         if race is None:
-            return {"ok": False, "reason": "gone"}
+            return "gone"
         if race.state == "window closed" or hours_left(race.deadline) <= 0:
-            return {"ok": False, "reason": "closed"}
+            return "closed"
         if race.replay is None:
-            return {"ok": False, "reason": "no_replay"}
-        race.incidents_file, race.incidents = races.load_incidents(self._out, race.log)
-        if not race.incidents:
+            return "no_replay"
+        return ""
+
+    def record_race(self, race_id: str) -> dict:
+        """This race's incidents still to record (D43)."""
+        race = self._race(race_id)
+        why = self._can_record_race(race)
+        if why:
+            return {"ok": False, "reason": why}
+        race.record_ids = None
+        return self._start([race]) if race.pending else {"ok": False, "reason": "nothing"}
+
+    def record_incident(self, report: str) -> dict:
+        """Record one video again (D43): its video, link and Filed tick are replaced; the race's others stay."""
+        data = self._report(report)
+        race = next((r for r in self._races if r.header.get("started_iso") == data["race"].get("session_start_iso")), None)
+        why = self._can_record_race(race)
+        if why:
+            return {"ok": False, "reason": why}
+        n = data["incident"]["id"]
+        if not 1 <= n <= len(race.incidents):
             return {"ok": False, "reason": "no_incidents"}
+        race.record_ids = [n]
         return self._start([race])
+
+    def skip_incident(self, race_id: str, incident: int, reason: str) -> dict:
+        """The user's choice not to record an incident (D43, like D33's on a card), or "" to record it after
+        all. The tool never decides fault."""
+        race = self._race(race_id)
+        if race is None or reason not in NOT_REPORTED or not 1 <= int(incident) <= len(race.incidents):
+            return {"ok": False}
+        races.set_skip(self._out, race.log, int(incident), reason)
+        return {"ok": True}
 
     def stop_after_race(self) -> None:
         self._stop_after_race = True
@@ -401,7 +452,7 @@ class Api:
             return {"ok": False, "reason": "nothing"}
         self._busy, self._stop_after_race = True, False
         total_steps = sum(r.steps for r in todo)
-        total_seconds = sum(len(r.incidents) for r in todo) * SECONDS_PER_INCIDENT + len(todo) * SECONDS_PER_RACE
+        total_seconds = sum(len(r.to_record) for r in todo) * SECONDS_PER_INCIDENT + len(todo) * SECONDS_PER_RACE
         threading.Thread(target=self._work, args=(todo, total_steps, total_seconds), daemon=True).start()
         return {"ok": True, "races": len(todo), "steps": total_steps}
 

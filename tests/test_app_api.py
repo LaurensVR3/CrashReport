@@ -72,7 +72,7 @@ class ApiTests(unittest.TestCase):
         state = self.api.state()
         self.assertFalse(state["setup_done"])
         [race] = state["races"]
-        self.assertEqual((race["state"], race["badge"], race["tone"]), ("videos ready", "1 ready to file", "ready"))
+        self.assertEqual((race["state"], race["badge"], race["tone"]), ("window closed", "1 ready to file", "ready"))
         self.assertEqual(race["server"], "example server")
         cards = self.api.videos(race["id"])
         [card] = cards["cards"]

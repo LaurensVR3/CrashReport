@@ -180,7 +180,8 @@ def prune(out: Path, keep_logs_days: int, keep_videos_days: int, replay_root: Pa
                 videos_left = True
                 continue
             tally.videos += 1
-            for shot in shots.glob(f"{data['video'].get('director_run', '?')}_i{data['incident']['id']}_*"):
+            played_as = data["video"].get("director_incident", data["incident"]["id"])
+            for shot in shots.glob(f"{data['video'].get('director_run', '?')}_i{played_as}_*"):
                 tally.delete(shot)
             if not dry_run:
                 mark_deleted(report, f"kept {keep_videos_days} days", now)
@@ -188,7 +189,8 @@ def prune(out: Path, keep_logs_days: int, keep_videos_days: int, replay_root: Pa
                     _remove_empty(video.parent)
         files = [*race.reports, *(out / "director" / f"{run}.jsonl" for run in race.runs)]
         if race.log is not None:
-            files += [race.log, races.marker(out, race.log), out / "director" / f"{race.log.stem}.incidents.json"]
+            files += [race.log, races.marker(out, race.log), out / "director" / f"{race.log.stem}.incidents.json",
+                      races.skip_file(out, race.log), out / "director" / f"{race.log.stem}.run.json"]
         if open_window or videos_left or not log_cutoff or race.started >= log_cutoff:
             kept_files.update(files)
             kept_runs.update(race.runs)
@@ -220,7 +222,8 @@ def _sweep(out: Path, cutoff: datetime, kept_files: set[Path], kept_runs: set[st
     shots, and ac_offline.ps1's run folders with the replay copies they made."""
     director = out / "director"
     prefixes = tuple(f"{run}_" for run in kept_runs)
-    for path in [*director.glob("*.jsonl"), *director.glob("*.incidents.json"), *director.glob("*.processed")]:
+    for path in [*director.glob("*.jsonl"), *director.glob("*.incidents.json"), *director.glob("*.processed"),
+                 *director.glob("*.skip.json"), *director.glob("*.run.json")]:
         if path not in kept_files and _mtime(path) < cutoff:
             tally.delete(path)
     for shot in (director / "shots").glob("*"):

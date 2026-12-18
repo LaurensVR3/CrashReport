@@ -32,3 +32,4 @@
 | A30 | A second OBS started from junctions to the user's OBS install with `--portable --multi` keeps all its settings in its own `config` folder and runs next to the user's OBS | Verified (2026-12-15, S8, OBS 33.0.1 on the rig) | MT13 on the rig 2026-12-15: the maintainer recorded in their own OBS while CrashReport made videos with its own: "Seems fine" |
 | A7 | obs-websocket v5 (OBS 28+) is reachable from Lua | Verified (2026-12-13, S3) | Spike S3 |
 | A8 | Autosaved replay covers the full race with all cars | Unverified | Spike S4 |
+| A31 | An incident's number (its place in the race's cached `incidents.json`) stays the same between runs, so skips and videos stay matched to it (D43). It changes only if `find_incidents.py` is changed and the cache is made again | Unverified | The cache is rebuilt only when the race log is newer |

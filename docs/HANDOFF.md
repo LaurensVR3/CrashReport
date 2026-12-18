@@ -35,14 +35,14 @@ First time on a PC: `docs/DEV_SANDBOX.md` (step 8 for the app symlink). To use g
 - Maintainer asked to slow down: test before more features.
 - First user feedback (Discord, 2026-12-15): thought CrashReport must run during the race. Docs now say it needn't: README step 1, Install step 5 and a new "Common questions" section; the Overtake text (`docs/overtake-post.bbcode`, also its outdated OBS/network spoiler, now D40/D41); the setup wizard and the empty race list say the window can be closed. In the exe since v0.0.5.
 - D38: replay runs switch off every Python app and load Lua apps only from `apps\lua-crashreport-run` (a junction to CrashReport), so MyHud and other overlays are gone from videos; files restored after. Verified on the rig by an offline run (CSP log, AC log); MT11 for the videos themselves.
-- 2026-12-18, maintainer feedback after more races. Built, not yet in an exe (v0.0.5 has none of it):
+- 2026-12-18, maintainer feedback after more races, released in **v0.0.6** (MT14 and MT15 passed on the rig with a test build):
   - D42: the "portable OBS with a message to stop streaming" was CrashReport's own OBS, left recording after the maintainer closed AC mid-run (2026-12-17 20:31); the next race then failed with "OBS is already recording", and closing OBS showed OBS's "still currently active" question. Now one own OBS per race, and `ConfirmOnExit=false` in its config (tested: closes in 0.3 s while recording). The user's stream was never the problem.
   - D42: the race list shows `<track> - <LFM race id>` (no split).
-  - D43: per race "Record this race", incidents left out before recording (Own fault / Racing incident), "Record again" per video card (the race-level one is gone). Checked with `--demo` screenshots and unit tests only; no real AC run yet.
-  - VirusTotal on v0.0.5: 1 engine, Tamiza `ML:Win64/Generic.T5` (a machine-learning generic verdict, typical for PyInstaller one-file exes). Options given to the maintainer: false-positive report to the vendor, bootloader built from source in the release workflow, code signing (e.g. SignPath for OSS). Nothing changed yet.
+  - D43: per race "Record this race", incidents left out before recording (Own fault / Racing incident), "Record again" per video card (the race-level one is gone). Overtake text and README updated.
+  - VirusTotal on v0.0.5: 1 engine, Tamiza `ML:Win64/Generic.T5` (a machine-learning generic verdict, typical for PyInstaller one-file exes). Options given to the maintainer: false-positive report to the vendor, bootloader built from source in the release workflow, code signing (e.g. SignPath for OSS). The maintainer argues the ML hit with Overtake; no build change.
 
 ## Next
-0. Maintainer: test the 2026-12-18 batch from the repo (`pythonw tools\report_app.pyw`): MT14 (close AC halfway while streaming) and MT15 (per race, leave out, record one again). Paste back. Then decide: release v0.0.6 (tag push needs their OK) and what to do about the VirusTotal hit.
+0. v0.0.6 released 2026-12-18. Maintainer: paste the updated `docs/overtake-post.bbcode` (step 2) into the Overtake page; argue the VirusTotal ML hit there.
 1. v0.0.5 released 2026-12-15. Maintainer: try the in-tool update from 0.0.4 to 0.0.5 (first real test of D40's download and self-replace); MT12 (restore after a stopped run) when convenient.
 2. Maintainer: MT10 (Settings and keeping data) on the rig with real races, and MT9 steps 4 and 5 (the uninstall; A28 on the rig's OBS) if not covered by the v0.0.3 test. Paste back the results.
 3. Maintainer, from before: MT7 steps 3a and 3b (now with a card's Record again); then close issues #1 and #2. MT8 when convenient.

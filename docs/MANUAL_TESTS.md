@@ -111,6 +111,8 @@ On the rig, with MyHud (or any other overlay app) and Python apps such as SimHub
 4. At the end the dialog lists only the first race as failed. Your own OBS kept streaming or recording.
 **Paste back:** the done dialog's text, and whether any OBS window or question showed.
 
+**Result (2026-12-18): PASS.** Maintainer, test build of v0.0.6 on the rig: "seems good on all counts".
+
 ## MT15: Record per race, leave incidents out, record one again (D43)
 1. Pick a race with two or more incidents that has no videos yet. Its page lists them under "N incidents to record". The left list shows `<track> - <race id>` (e.g. `Circuit Zolder - 346090`).
 2. On one incident press Racing incident. It moves to "Not reporting" and the counts (page, left list, top bar) go down by one.
@@ -118,3 +120,5 @@ On the rig, with MyHud (or any other overlay app) and Python apps such as SimHub
 4. On one of the new videos, press Record again and confirm. Only that incident is played; its card comes back with a new video and an empty link; the race's other cards keep their links and ticks.
 5. Under Not reporting, press Record it after all: the incident is back on the list to record.
 **Paste back:** what you saw at steps 2 to 5, and anything that looked wrong.
+
+**Result (2026-12-18): PASS.** Maintainer, test build of v0.0.6 on the rig: "seems good on all counts".
